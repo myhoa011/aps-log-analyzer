@@ -1,0 +1,8 @@
+{
+  "_note": "Ngưỡng do người dùng cài. App không tự đặt ngưỡng. op: \"<\" hoặc \">\"; min_duration_s: thời gian vi phạm liên tục tối thiểu (0 = mọi điểm).",
+  "thresholds": [
+    {"log_type": "APU Stat 10s", "parameter": "VL1N", "op": "<", "value": 260, "min_duration_s": 0, "source": "Người dùng (630 V / 1,73 × 0,73 ≈ 266 V)"},
+    {"log_type": "APU Stat 10s", "parameter": "VL2N", "op": "<", "value": 260, "min_duration_s": 0, "source": "Người dùng (630 V / 1,73 × 0,73 ≈ 266 V)"},
+    {"log_type": "APU Stat 10s", "parameter": "VL3N", "op": "<", "value": 260, "min_duration_s": 0, "source": "Người dùng (630 V / 1,73 × 0,73 ≈ 266 V)"}
+  ]
+}

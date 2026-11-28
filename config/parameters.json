@@ -1,0 +1,633 @@
+{
+  "_source": "Siemens SINACON PV Operating Instructions 06/2018, mục 10.5 Log files (trang 299-307). Khóa là tên cột trong log, bỏ phần đơn vị sau dấu '/'. Đơn vị ở đây ghi đè đơn vị trong log.",
+  "parameters": {
+    "AirAir1State": {
+      "unit": "",
+      "label": "Trao đổi nhiệt khí-khí APU 1/2",
+      "note": "0 = tắt, 1 = bật, 2 = bật nhanh"
+    },
+    "AirAir2State": {
+      "unit": "",
+      "label": "Trao đổi nhiệt khí-khí APU 3/4",
+      "note": "0 = tắt, 1 = bật, 2 = bật nhanh"
+    },
+    "AirAir3State": {
+      "unit": "",
+      "label": "Trao đổi nhiệt khí-khí APU 5/6",
+      "note": "Dự phòng"
+    },
+    "DehumidifierOn": {
+      "unit": "",
+      "label": "Máy hút ẩm",
+      "note": "0 = tắt, 1 = bật"
+    },
+    "RebootApmc": {
+      "unit": "",
+      "label": "Khởi động lại APMC",
+      "note": "0 = bình thường, 1 = đã kích hoạt khởi động lại"
+    },
+    "ApuCtrl1On": {
+      "unit": "",
+      "label": "Nguồn phụ bộ điều khiển APU 1",
+      "note": "0 = tắt, 1 = bật"
+    },
+    "ApuCtrl2On": {
+      "unit": "",
+      "label": "Nguồn phụ bộ điều khiển APU 2",
+      "note": "0 = tắt, 1 = bật"
+    },
+    "ApuCtrl3On": {
+      "unit": "",
+      "label": "Nguồn phụ bộ điều khiển APU 3",
+      "note": "0 = tắt, 1 = bật"
+    },
+    "ApuCtrl4On": {
+      "unit": "",
+      "label": "Nguồn phụ bộ điều khiển APU 4",
+      "note": "0 = tắt, 1 = bật"
+    },
+    "ApuCtrl5On": {
+      "unit": "",
+      "label": "Nguồn phụ bộ điều khiển APU 5",
+      "note": "Dự phòng"
+    },
+    "ApuCtrl6On": {
+      "unit": "",
+      "label": "Nguồn phụ bộ điều khiển APU 6",
+      "note": "Dự phòng"
+    },
+    "EnableOn": {
+      "unit": "",
+      "label": "Tín hiệu cho phép (Enable)",
+      "note": "0 = tắt (ví dụ cửa tủ mở), 1 = bật (cửa đóng)"
+    },
+    "HeatingOn": {
+      "unit": "",
+      "label": "Sưởi tủ",
+      "note": "0 = tắt, 1 = bật"
+    },
+    "WaterAir1State": {
+      "unit": "",
+      "label": "Trao đổi nhiệt nước-khí APU 1/2",
+      "note": "0 = tắt, 1 = làm mát, 2 = làm sạch"
+    },
+    "WaterAir2State": {
+      "unit": "",
+      "label": "Trao đổi nhiệt nước-khí APU 3/4",
+      "note": "0 = tắt, 1 = làm mát, 2 = làm sạch"
+    },
+    "WaterAir3State": {
+      "unit": "",
+      "label": "Trao đổi nhiệt nước-khí APU 5/6",
+      "note": "Dự phòng"
+    },
+    "WaterPump1": {
+      "unit": "",
+      "label": "Bơm nước 1 (APU 1/2)",
+      "note": "0 = tắt, 1 = bật"
+    },
+    "WaterPump2": {
+      "unit": "",
+      "label": "Bơm nước 2 (APU 3/4)",
+      "note": "0 = tắt, 1 = bật"
+    },
+    "WaterPump3": {
+      "unit": "",
+      "label": "Bơm nước 3 (APU 5/6)",
+      "note": "Dự phòng"
+    },
+    "W_in_APU1": {
+      "unit": "kWh",
+      "label": "Điện năng vào APU 1 (cộng dồn)"
+    },
+    "W_out_APU1": {
+      "unit": "kWh",
+      "label": "Điện năng ra APU 1 (cộng dồn)"
+    },
+    "W_in_APU2": {
+      "unit": "kWh",
+      "label": "Điện năng vào APU 2 (cộng dồn)"
+    },
+    "W_out_APU2": {
+      "unit": "kWh",
+      "label": "Điện năng ra APU 2 (cộng dồn)"
+    },
+    "W_in_APU3": {
+      "unit": "kWh",
+      "label": "Điện năng vào APU 3 (cộng dồn)"
+    },
+    "W_out_APU3": {
+      "unit": "kWh",
+      "label": "Điện năng ra APU 3 (cộng dồn)"
+    },
+    "W_in_APU4": {
+      "unit": "kWh",
+      "label": "Điện năng vào APU 4 (cộng dồn)"
+    },
+    "W_out_APU4": {
+      "unit": "kWh",
+      "label": "Điện năng ra APU 4 (cộng dồn)"
+    },
+    "W_in_APU5": {
+      "unit": "kWh",
+      "label": "Điện năng vào APU 5 (cộng dồn)"
+    },
+    "W_out_APU5": {
+      "unit": "kWh",
+      "label": "Điện năng ra APU 5 (cộng dồn)"
+    },
+    "W_in_APU6": {
+      "unit": "kWh",
+      "label": "Điện năng vào APU 6 (cộng dồn)"
+    },
+    "W_out_APU6": {
+      "unit": "kWh",
+      "label": "Điện năng ra APU 6 (cộng dồn)"
+    },
+    "W_in_APS": {
+      "unit": "kWh",
+      "label": "Điện năng vào APS (cộng dồn)"
+    },
+    "W_out_APS": {
+      "unit": "kWh",
+      "label": "Điện năng ra APS (cộng dồn)"
+    },
+    "Irr": {
+      "unit": "W/m²",
+      "label": "Bức xạ mặt trời",
+      "note": "Cảm biến tùy chọn"
+    },
+    "Tamb": {
+      "unit": "°C",
+      "label": "Nhiệt độ môi trường"
+    },
+    "Tpan": {
+      "unit": "°C",
+      "label": "Nhiệt độ tấm pin",
+      "note": "Cảm biến tùy chọn"
+    },
+    "Ttrans": {
+      "unit": "°C",
+      "label": "Nhiệt độ máy biến áp trung thế"
+    },
+    "Riso12": {
+      "unit": "kΩ",
+      "label": "Điện trở cách điện APU 1/2",
+      "note": "Trong log ghi 'Riso12/k'"
+    },
+    "Riso34": {
+      "unit": "kΩ",
+      "label": "Điện trở cách điện APU 3/4",
+      "note": "Trong log ghi 'Riso34/kO'"
+    },
+    "Riso56": {
+      "unit": "kΩ",
+      "label": "Điện trở cách điện APU 5/6",
+      "note": "Trong log ghi 'Riso56/kO'"
+    },
+    "Cleak12": {
+      "unit": "µF",
+      "label": "Điện dung rò APU 1/2"
+    },
+    "Cleak34": {
+      "unit": "µF",
+      "label": "Điện dung rò APU 3/4"
+    },
+    "Cleak56": {
+      "unit": "µF",
+      "label": "Điện dung rò APU 5/6"
+    },
+    "Milliseconds": {
+      "unit": "ms",
+      "label": "Phần mili giây của thời điểm"
+    },
+    "OpState": {
+      "unit": "",
+      "label": "Trạng thái vận hành",
+      "note": "Mã số, xem config/codes.json"
+    },
+    "Error1": {
+      "unit": "",
+      "label": "Mã lỗi đang có #1",
+      "note": "Danh sách tối đa 8 mã lỗi đang hoạt động"
+    },
+    "Warning1": {
+      "unit": "",
+      "label": "Mã cảnh báo đang có #1",
+      "note": "Danh sách tối đa 8 mã cảnh báo đang hoạt động"
+    },
+    "Error2": {
+      "unit": "",
+      "label": "Mã lỗi đang có #2",
+      "note": "Danh sách tối đa 8 mã lỗi đang hoạt động"
+    },
+    "Warning2": {
+      "unit": "",
+      "label": "Mã cảnh báo đang có #2",
+      "note": "Danh sách tối đa 8 mã cảnh báo đang hoạt động"
+    },
+    "Error3": {
+      "unit": "",
+      "label": "Mã lỗi đang có #3",
+      "note": "Danh sách tối đa 8 mã lỗi đang hoạt động"
+    },
+    "Warning3": {
+      "unit": "",
+      "label": "Mã cảnh báo đang có #3",
+      "note": "Danh sách tối đa 8 mã cảnh báo đang hoạt động"
+    },
+    "Error4": {
+      "unit": "",
+      "label": "Mã lỗi đang có #4",
+      "note": "Danh sách tối đa 8 mã lỗi đang hoạt động"
+    },
+    "Warning4": {
+      "unit": "",
+      "label": "Mã cảnh báo đang có #4",
+      "note": "Danh sách tối đa 8 mã cảnh báo đang hoạt động"
+    },
+    "Error5": {
+      "unit": "",
+      "label": "Mã lỗi đang có #5",
+      "note": "Danh sách tối đa 8 mã lỗi đang hoạt động"
+    },
+    "Warning5": {
+      "unit": "",
+      "label": "Mã cảnh báo đang có #5",
+      "note": "Danh sách tối đa 8 mã cảnh báo đang hoạt động"
+    },
+    "Error6": {
+      "unit": "",
+      "label": "Mã lỗi đang có #6",
+      "note": "Danh sách tối đa 8 mã lỗi đang hoạt động"
+    },
+    "Warning6": {
+      "unit": "",
+      "label": "Mã cảnh báo đang có #6",
+      "note": "Danh sách tối đa 8 mã cảnh báo đang hoạt động"
+    },
+    "Error7": {
+      "unit": "",
+      "label": "Mã lỗi đang có #7",
+      "note": "Danh sách tối đa 8 mã lỗi đang hoạt động"
+    },
+    "Warning7": {
+      "unit": "",
+      "label": "Mã cảnh báo đang có #7",
+      "note": "Danh sách tối đa 8 mã cảnh báo đang hoạt động"
+    },
+    "Error8": {
+      "unit": "",
+      "label": "Mã lỗi đang có #8",
+      "note": "Danh sách tối đa 8 mã lỗi đang hoạt động"
+    },
+    "Warning8": {
+      "unit": "",
+      "label": "Mã cảnh báo đang có #8",
+      "note": "Danh sách tối đa 8 mã cảnh báo đang hoạt động"
+    },
+    "APU1_AC": {
+      "unit": "lần",
+      "label": "Số lần đóng cắt máy cắt AC APU 1 (cộng dồn)"
+    },
+    "APU1_DC": {
+      "unit": "lần",
+      "label": "Số lần đóng cắt dao cách ly DC APU 1 (cộng dồn)"
+    },
+    "APU2_AC": {
+      "unit": "lần",
+      "label": "Số lần đóng cắt máy cắt AC APU 2 (cộng dồn)"
+    },
+    "APU2_DC": {
+      "unit": "lần",
+      "label": "Số lần đóng cắt dao cách ly DC APU 2 (cộng dồn)"
+    },
+    "APU3_AC": {
+      "unit": "lần",
+      "label": "Số lần đóng cắt máy cắt AC APU 3 (cộng dồn)"
+    },
+    "APU3_DC": {
+      "unit": "lần",
+      "label": "Số lần đóng cắt dao cách ly DC APU 3 (cộng dồn)"
+    },
+    "APU4_AC": {
+      "unit": "lần",
+      "label": "Số lần đóng cắt máy cắt AC APU 4 (cộng dồn)"
+    },
+    "APU4_DC": {
+      "unit": "lần",
+      "label": "Số lần đóng cắt dao cách ly DC APU 4 (cộng dồn)"
+    },
+    "APU5_AC": {
+      "unit": "lần",
+      "label": "Số lần đóng cắt máy cắt AC APU 5 (cộng dồn)"
+    },
+    "APU5_DC": {
+      "unit": "lần",
+      "label": "Số lần đóng cắt dao cách ly DC APU 5 (cộng dồn)"
+    },
+    "APU6_AC": {
+      "unit": "lần",
+      "label": "Số lần đóng cắt máy cắt AC APU 6 (cộng dồn)"
+    },
+    "APU6_DC": {
+      "unit": "lần",
+      "label": "Số lần đóng cắt dao cách ly DC APU 6 (cộng dồn)"
+    },
+    "PSetL1": {
+      "unit": "kW",
+      "label": "Giá trị đặt công suất tác dụng L1"
+    },
+    "QSetL1": {
+      "unit": "kvar",
+      "label": "Giá trị đặt công suất phản kháng L1"
+    },
+    "PSetL2": {
+      "unit": "kW",
+      "label": "Giá trị đặt công suất tác dụng L2"
+    },
+    "QSetL2": {
+      "unit": "kvar",
+      "label": "Giá trị đặt công suất phản kháng L2"
+    },
+    "PSetL3": {
+      "unit": "kW",
+      "label": "Giá trị đặt công suất tác dụng L3"
+    },
+    "QSetL3": {
+      "unit": "kvar",
+      "label": "Giá trị đặt công suất phản kháng L3"
+    },
+    "VislSet": {
+      "unit": "V",
+      "label": "Giá trị đặt điện áp lưới (chế độ lưới độc lập)"
+    },
+    "fislSet": {
+      "unit": "Hz",
+      "label": "Giá trị đặt tần số lưới (chế độ lưới độc lập)"
+    },
+    "OpMode": {
+      "unit": "",
+      "label": "Chế độ vận hành APU",
+      "note": "Xem phụ lục B của sách"
+    },
+    "CtrlWrd": {
+      "unit": "",
+      "label": "Control word nội bộ (reset lỗi, khởi động lại...)"
+    },
+    "VdcMax": {
+      "unit": "V",
+      "label": "Giá trị đặt điện áp DC tối đa"
+    },
+    "VdcMin": {
+      "unit": "V",
+      "label": "Giá trị đặt điện áp DC tối thiểu"
+    },
+    "IdcMax": {
+      "unit": "A",
+      "label": "Dòng DC dương tối đa",
+      "note": "Trong log ghi sai đơn vị 'IdcMax/V'; sách ghi A"
+    },
+    "IdcMin": {
+      "unit": "A",
+      "label": "Dòng DC âm tối thiểu",
+      "note": "Trong log ghi sai đơn vị 'IdcMin/V'; sách ghi A"
+    },
+    "VL1N": {
+      "unit": "V",
+      "label": "Điện áp pha L1-N (hiệu dụng)"
+    },
+    "VL2N": {
+      "unit": "V",
+      "label": "Điện áp pha L2-N (hiệu dụng)"
+    },
+    "VL3N": {
+      "unit": "V",
+      "label": "Điện áp pha L3-N (hiệu dụng)"
+    },
+    "VL12": {
+      "unit": "V",
+      "label": "Điện áp dây L1-L2 (hiệu dụng)"
+    },
+    "VL23": {
+      "unit": "V",
+      "label": "Điện áp dây L2-L3 (hiệu dụng)"
+    },
+    "VL31": {
+      "unit": "V",
+      "label": "Điện áp dây L3-L1 (hiệu dụng)"
+    },
+    "f": {
+      "unit": "Hz",
+      "label": "Tần số lưới"
+    },
+    "IL1": {
+      "unit": "A",
+      "label": "Dòng điện lưới L1"
+    },
+    "PL1": {
+      "unit": "kW",
+      "label": "Công suất tác dụng L1"
+    },
+    "QL1": {
+      "unit": "kvar",
+      "label": "Công suất phản kháng L1"
+    },
+    "IL2": {
+      "unit": "A",
+      "label": "Dòng điện lưới L2"
+    },
+    "PL2": {
+      "unit": "kW",
+      "label": "Công suất tác dụng L2"
+    },
+    "QL2": {
+      "unit": "kvar",
+      "label": "Công suất phản kháng L2"
+    },
+    "IL3": {
+      "unit": "A",
+      "label": "Dòng điện lưới L3"
+    },
+    "PL3": {
+      "unit": "kW",
+      "label": "Công suất tác dụng L3"
+    },
+    "QL3": {
+      "unit": "kvar",
+      "label": "Công suất phản kháng L3"
+    },
+    "Vdc": {
+      "unit": "V",
+      "label": "Điện áp DC"
+    },
+    "Idc": {
+      "unit": "A",
+      "label": "Dòng điện DC"
+    },
+    "Pdc": {
+      "unit": "kW",
+      "label": "Công suất DC"
+    },
+    "TInd": {
+      "unit": "°C",
+      "label": "Nhiệt độ cuộn cảm"
+    },
+    "TL1": {
+      "unit": "°C",
+      "label": "Nhiệt độ IGBT L1"
+    },
+    "TL2": {
+      "unit": "°C",
+      "label": "Nhiệt độ IGBT L2"
+    },
+    "TL3": {
+      "unit": "°C",
+      "label": "Nhiệt độ IGBT L3"
+    },
+    "TPCB": {
+      "unit": "°C",
+      "label": "Nhiệt độ bo mạch điều khiển"
+    },
+    "Hum": {
+      "unit": "%RH",
+      "label": "Độ ẩm hộp điều khiển"
+    },
+    "PL1Lim": {
+      "unit": "kW",
+      "label": "Giới hạn công suất tác dụng L1"
+    },
+    "QL1Lim": {
+      "unit": "kvar",
+      "label": "Giới hạn công suất phản kháng L1"
+    },
+    "PL2Lim": {
+      "unit": "kW",
+      "label": "Giới hạn công suất tác dụng L2"
+    },
+    "QL2Lim": {
+      "unit": "kvar",
+      "label": "Giới hạn công suất phản kháng L2"
+    },
+    "PL3Lim": {
+      "unit": "kW",
+      "label": "Giới hạn công suất tác dụng L3"
+    },
+    "QL3Lim": {
+      "unit": "kvar",
+      "label": "Giới hạn công suất phản kháng L3"
+    },
+    "VdcMaxLim": {
+      "unit": "V",
+      "label": "Giới hạn điện áp DC tối đa"
+    },
+    "VdcMinLim": {
+      "unit": "V",
+      "label": "Giới hạn điện áp DC tối thiểu"
+    },
+    "IdcMaxLim": {
+      "unit": "A",
+      "label": "Giới hạn dòng DC tối đa"
+    },
+    "IdcMinLim": {
+      "unit": "A",
+      "label": "Giới hạn dòng DC tối thiểu"
+    },
+    "CH 1 pos": {
+      "unit": "Ah",
+      "label": "Kênh 1: năng lượng dương (cộng dồn)"
+    },
+    "CH 1 neg": {
+      "unit": "Ah",
+      "label": "Kênh 1: năng lượng âm (cộng dồn)"
+    },
+    "CH 2 pos": {
+      "unit": "Ah",
+      "label": "Kênh 2: năng lượng dương (cộng dồn)"
+    },
+    "CH 2 neg": {
+      "unit": "Ah",
+      "label": "Kênh 2: năng lượng âm (cộng dồn)"
+    },
+    "CH 3 pos": {
+      "unit": "Ah",
+      "label": "Kênh 3: năng lượng dương (cộng dồn)"
+    },
+    "CH 3 neg": {
+      "unit": "Ah",
+      "label": "Kênh 3: năng lượng âm (cộng dồn)"
+    },
+    "CH 4 pos": {
+      "unit": "Ah",
+      "label": "Kênh 4: năng lượng dương (cộng dồn)"
+    },
+    "CH 4 neg": {
+      "unit": "Ah",
+      "label": "Kênh 4: năng lượng âm (cộng dồn)"
+    },
+    "CH 5 pos": {
+      "unit": "Ah",
+      "label": "Kênh 5: năng lượng dương (cộng dồn)"
+    },
+    "CH 5 neg": {
+      "unit": "Ah",
+      "label": "Kênh 5: năng lượng âm (cộng dồn)"
+    },
+    "CH 6 pos": {
+      "unit": "Ah",
+      "label": "Kênh 6: năng lượng dương (cộng dồn)"
+    },
+    "CH 6 neg": {
+      "unit": "Ah",
+      "label": "Kênh 6: năng lượng âm (cộng dồn)"
+    },
+    "CH 7 pos": {
+      "unit": "Ah",
+      "label": "Kênh 7: năng lượng dương (cộng dồn)"
+    },
+    "CH 7 neg": {
+      "unit": "Ah",
+      "label": "Kênh 7: năng lượng âm (cộng dồn)"
+    },
+    "CH 8 pos": {
+      "unit": "Ah",
+      "label": "Kênh 8: năng lượng dương (cộng dồn)"
+    },
+    "CH 8 neg": {
+      "unit": "Ah",
+      "label": "Kênh 8: năng lượng âm (cộng dồn)"
+    },
+    "CH 9 pos": {
+      "unit": "Ah",
+      "label": "Kênh 9: năng lượng dương (cộng dồn)"
+    },
+    "CH 9 neg": {
+      "unit": "Ah",
+      "label": "Kênh 9: năng lượng âm (cộng dồn)"
+    },
+    "CH 10 pos": {
+      "unit": "Ah",
+      "label": "Kênh 10: năng lượng dương (cộng dồn)"
+    },
+    "CH 10 neg": {
+      "unit": "Ah",
+      "label": "Kênh 10: năng lượng âm (cộng dồn)"
+    },
+    "CH 11 pos": {
+      "unit": "Ah",
+      "label": "Kênh 11: năng lượng dương (cộng dồn)"
+    },
+    "CH 11 neg": {
+      "unit": "Ah",
+      "label": "Kênh 11: năng lượng âm (cộng dồn)"
+    },
+    "CH 12 pos": {
+      "unit": "Ah",
+      "label": "Kênh 12: năng lượng dương (cộng dồn)"
+    },
+    "CH 12 neg": {
+      "unit": "Ah",
+      "label": "Kênh 12: năng lượng âm (cộng dồn)"
+    }
+  }
+}

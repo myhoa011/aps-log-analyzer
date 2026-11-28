@@ -16,6 +16,22 @@ pip install -e ".[dev]"
 pytest
 ```
 
+## Kiểm tra lớp dữ liệu bằng dòng lệnh
+
+```bash
+python -m aps_log_analyzer.cli summary samples
+python -m aps_log_analyzer.cli events samples --start "2026-08-11 13:29" --end "2026-08-11 13:35"
+python -m aps_log_analyzer.cli thresholds samples
+```
+
+## Cập nhật bảng mã từ sách hướng dẫn
+
+```bash
+python tools/extract_codes.py "đường-dẫn/SINACON_PV_Operating_Instructions.pdf"
+```
+
+Sau khi chạy, soát lại `config/codes.json` với PDF. Mã không có trong bảng sẽ hiện "Mã N (chưa có mô tả)".
+
 ## Cấu trúc
 
 - `src/aps_log_analyzer/`: mã nguồn (`io`, `model` là lớp dữ liệu; `ui` là giao diện PySide6)

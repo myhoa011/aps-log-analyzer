@@ -1,0 +1,71 @@
+from datetime import date, datetime
+
+import pandas as pd
+
+from aps_log_analyzer.io.filenames import devices, parse_log_filename, scan_folder, select
+from aps_log_analyzer.model.store import UNKNOWN_SERIAL, DataStore
+
+
+def test_parse_filename():
+    i = parse_log_filename("x/APS-000346_20260811_000000.csv")
+    assert (i.serial, i.day, i.start) == ("APS-000346", date(2026, 8, 11), datetime(2026, 8, 11))
+    i = parse_log_filename("APS-000015_20160707_094844.CSV")
+    assert i.start == datetime(2016, 7, 7, 9, 48, 44)
+
+
+def test_parse_filename_unrecognized():
+    for name in ("log.csv", "APS-1_2026081_000000.csv", "APS-1_20261399_000000.csv"):
+        assert not parse_log_filename(name).recognized
+
+
+def test_scan_folder_recursive(tmp_path):
+    (tmp_path / "dev1" / "aug").mkdir(parents=True)
+    for rel in ("dev1/aug/APS-000001_20260802_000000.csv", "dev1/APS-000001_20260801_000000.csv",
+                "APS-000002_20260801_121500.csv", "APS-000002_20260801_000000.csv", "notes.csv", "readme.txt"):
+        (tmp_path / rel).write_text("")
+    files, unknown = scan_folder(tmp_path)
+    assert [f.path.name for f in files] == [
+        "APS-000001_20260801_000000.csv", "APS-000001_20260802_000000.csv",
+        "APS-000002_20260801_000000.csv", "APS-000002_20260801_121500.csv"]
+    assert [p.name for p in unknown] == ["notes.csv"]
+    assert devices(files) == {"APS-000001": [date(2026, 8, 1), date(2026, 8, 2)],
+                              "APS-000002": [date(2026, 8, 1)]}
+    assert len(select(files, "APS-000001", date(2026, 8, 2), date(2026, 8, 31))) == 1
+
+
+def test_store_concatenates_days(sample_day1, sample_day2):
+    s = DataStore()
+    s.load([sample_day2, sample_day1])  # thứ tự nạp không quan trọng
+    df = s.table("APS-000346", "APU Stat 10s", "APU 1")
+    assert len(df) == 9168 + 5814
+    assert df["time"].is_monotonic_increasing
+    assert df["time"].iloc[0] == pd.Timestamp("2026-08-10 00:00:00")
+    assert s.serials() == ["APS-000346"]
+    assert s.systems("APS-000346", "APU Stat 10s") == ["APU 1", "APU 2", "APU 3", "APU 4"]
+    assert s.read_total + s.rejected_total == s.data_lines == 56603 + 38825
+
+
+def test_store_keeps_duplicate_timestamps(sample_day1):
+    s = DataStore()
+    s.load([sample_day1])
+    df = s.table("APS-000346", "APU Stat 10s", "APU 1")
+    assert df["time"].duplicated().sum() == 457  # đã kiểm chứng trên file mẫu
+
+
+def test_store_reports_broken_file(tmp_path):
+    bad = tmp_path / "APS-000009_20260101_000000.csv"
+    bad.write_bytes(b"")
+    missing = tmp_path / "APS-000009_20260102_000000.csv"
+    s = DataStore()
+    s.load([bad, missing])
+    assert len(s.reports) == 2
+    assert s.reports[0].parsed is not None and s.reports[0].parsed.data_lines == 0
+    assert s.reports[1].parsed is None and "FileNotFoundError" in s.reports[1].error
+
+
+def test_store_unknown_serial(tmp_path, sample_day1):
+    other = tmp_path / "renamed.csv"
+    other.write_bytes(sample_day1.read_bytes())
+    s = DataStore()
+    s.load([other])
+    assert s.serials() == [UNKNOWN_SERIAL]
