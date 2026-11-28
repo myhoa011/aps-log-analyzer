@@ -1,0 +1,99 @@
+"""Thành phần giao diện dùng chung: tiêu đề trang, thẻ số liệu, màn hình trống."""
+
+from __future__ import annotations
+
+from typing import Callable
+
+from PySide6.QtCore import QSize, Qt
+from PySide6.QtGui import QIcon
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+
+from aps_log_analyzer.ui.style import ASSETS
+
+
+def icon(name: str) -> QIcon:
+    return QIcon(str(ASSETS / f"{name}.svg"))
+
+
+class PageHeader(QWidget):
+    def __init__(self, title: str, subtitle: str = "", parent=None):
+        super().__init__(parent)
+        t = QLabel(title)
+        t.setObjectName("pageTitle")
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 4)
+        lay.setSpacing(2)
+        lay.addWidget(t)
+        self.subtitle = QLabel(subtitle)
+        self.subtitle.setObjectName("pageSubtitle")
+        self.subtitle.setWordWrap(True)
+        lay.addWidget(self.subtitle)
+
+
+def make_card(label: str) -> tuple[QFrame, QLabel]:
+    card = QFrame()
+    card.setObjectName("card")
+    value = QLabel("–")
+    value.setObjectName("cardValue")
+    cap = QLabel(label)
+    cap.setObjectName("cardLabel")
+    lay = QVBoxLayout(card)
+    lay.setContentsMargins(16, 12, 16, 12)
+    lay.setSpacing(2)
+    lay.addWidget(value)
+    lay.addWidget(cap)
+    return card, value
+
+
+class EmptyState(QFrame):
+    """Khung giữa trang khi chưa có dữ liệu: icon, tiêu đề, lời dẫn, các bước và một nút."""
+
+    def __init__(self, icon_name: str, title: str, text: str = "", steps: list[str] | None = None,
+                 button: str | None = None, on_click: Callable[[], None] | None = None, parent=None):
+        super().__init__(parent)
+        self.setObjectName("emptyState")
+        box = QVBoxLayout()
+        box.setSpacing(10)
+        box.setAlignment(Qt.AlignCenter)
+        ic = QLabel()
+        ic.setPixmap(icon(icon_name).pixmap(QSize(64, 64)))
+        ic.setAlignment(Qt.AlignCenter)
+        box.addWidget(ic)
+        t = QLabel(title)
+        t.setObjectName("emptyTitle")
+        t.setAlignment(Qt.AlignCenter)
+        box.addWidget(t)
+        if text:
+            d = QLabel(text)
+            d.setObjectName("emptyText")
+            d.setAlignment(Qt.AlignCenter)
+            d.setWordWrap(True)
+            d.setFixedWidth(460)
+            box.addWidget(d, 0, Qt.AlignCenter)
+        if steps:
+            for i, s in enumerate(steps, 1):
+                row = QHBoxLayout()
+                num = QLabel(str(i))
+                num.setObjectName("stepNum")
+                num.setAlignment(Qt.AlignCenter)
+                num.setFixedSize(24, 24)
+                lb = QLabel(s)
+                lb.setObjectName("emptyText")
+                row.addWidget(num)
+                row.addWidget(lb)
+                row.addStretch()
+                w = QWidget()
+                w.setLayout(row)
+                w.setFixedWidth(420)
+                box.addWidget(w, 0, Qt.AlignCenter)
+        if button:
+            self.button = QPushButton(button)
+            self.button.setObjectName("primary")
+            if on_click:
+                self.button.clicked.connect(on_click)
+            box.addSpacing(6)
+            box.addWidget(self.button, 0, Qt.AlignCenter)
+        outer = QVBoxLayout(self)
+        outer.addStretch(1)
+        outer.addLayout(box)
+        outer.addStretch(2)

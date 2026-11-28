@@ -16,6 +16,14 @@ pip install -e ".[dev]"
 pytest
 ```
 
+## Chạy app
+
+```bash
+python -m aps_log_analyzer
+```
+
+Có thể truyền sẵn một folder log để mở nhanh khi thử: `python -m aps_log_analyzer samples`
+
 ## Kiểm tra lớp dữ liệu bằng dòng lệnh
 
 ```bash
