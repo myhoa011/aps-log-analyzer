@@ -31,6 +31,19 @@ def load_thresholds(name: str = "thresholds.json") -> list[Threshold]:
     return [Threshold(**t) for t in load_json(name).get("thresholds", [])]
 
 
+def save_thresholds(items: list[Threshold], name: str = "thresholds.json") -> None:
+    """Ghi lại danh sách ngưỡng, giữ nguyên ghi chú '_note' của file."""
+    import json
+    from dataclasses import asdict
+
+    from aps_log_analyzer.config import config_dir
+
+    path = config_dir() / name
+    data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    data["thresholds"] = [asdict(t) for t in items]
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
 def find_column(df: pd.DataFrame, parameter: str) -> str | None:
     return next((c for c in df.columns if c != TIME_COL and param_name(c) == parameter), None)
 

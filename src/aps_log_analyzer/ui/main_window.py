@@ -12,9 +12,12 @@ from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QListWidget, QListWi
 from aps_log_analyzer import __version__
 from aps_log_analyzer.codes import CodeBook
 from aps_log_analyzer.params import ParamBook
+from aps_log_analyzer.config import param_name
+from aps_log_analyzer.ui.chart_page import ChartPage
 from aps_log_analyzer.ui.data_page import DataPage
 from aps_log_analyzer.ui.events_page import EventsPage
 from aps_log_analyzer.ui.load_page import LoadPage
+from aps_log_analyzer.ui.threshold_dialog import ThresholdDialog
 from aps_log_analyzer.ui.widgets import EmptyState, PageHeader, icon
 from aps_log_analyzer.ui.worker import LoadResult
 
@@ -58,6 +61,7 @@ class MainWindow(QMainWindow):
         self.load_page = LoadPage(self.book)
         self.events_page = EventsPage()
         self.data_page = DataPage(self.params)
+        self.chart_page = ChartPage(self.params)
         go_load = lambda: self.go(LOAD)  # noqa: E731
         need_data = "Chưa có dữ liệu"
         need_text = "Hãy nạp dữ liệu trước."
@@ -66,8 +70,9 @@ class MainWindow(QMainWindow):
             Page("Sự kiện", "Lỗi, cảnh báo và thay đổi trạng thái.",
                  self.events_page, EmptyState("empty-list", need_data, need_text,
                                               button="Đi tới Nạp dữ liệu", on_click=go_load)),
-            Page("Biểu đồ", "Thông số theo thời gian.",
-                 QWidget(), EmptyState("empty-chart", "Sắp có")),
+            Page("Biểu đồ", "Thông số theo thời gian, so sánh các APU và các ngày.",
+                 self.chart_page, EmptyState("empty-chart", need_data, need_text,
+                                             button="Đi tới Nạp dữ liệu", on_click=go_load)),
             Page("Bảng dữ liệu", "Dữ liệu gốc theo Log Type và System.",
                  self.data_page, EmptyState("empty-list", need_data, need_text,
                                             button="Đi tới Nạp dữ liệu", on_click=go_load)),
@@ -116,6 +121,8 @@ class MainWindow(QMainWindow):
         self.go(LOAD)
 
         self.load_page.loaded.connect(self.on_loaded)
+        self.events_page.event_activated.connect(self.show_event_on_chart)
+        self.chart_page.open_thresholds.connect(self.edit_thresholds)
 
     def go(self, index: int) -> None:
         self.nav.setCurrentRow(index)
@@ -128,8 +135,27 @@ class MainWindow(QMainWindow):
         self.result = result
         self.events_page.set_events(result.events)
         self.data_page.set_store(result.store)
+        self.chart_page.set_data(result.store, result.events)
         self.pages[EVENTS].show_content()
+        self.pages[CHART].show_content()
         self.pages[DATA].show_content()
         s = result.store
         self.side_status.setText(f"Đang xem: {', '.join(s.serials())}\n{s.read_total:,} dòng · "
                                  f"{sum(len(e) for e in result.events.values()):,} sự kiện")
+
+    def show_event_on_chart(self, ts) -> None:
+        self.go(CHART)
+        self.chart_page.show_event(ts)
+
+    def edit_thresholds(self) -> None:
+        log_params: dict[str, list[str]] = {}
+        if self.result:
+            s = self.result.store
+            for serial in s.serials():
+                for lt in s.log_types(serial):
+                    for sy in s.systems(serial, lt):
+                        cols = [param_name(c) for c in s.table(serial, lt, sy).columns if c != "time"]
+                        log_params.setdefault(lt, [])
+                        log_params[lt] = sorted(set(log_params[lt]) | set(cols))
+        if ThresholdDialog(log_params, self).exec():
+            self.chart_page.reload_thresholds()
