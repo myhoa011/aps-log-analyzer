@@ -1,0 +1,22 @@
+# Tài liệu (spec, plan, tài liệu nguồn, file làm rõ): chỉ giữ trên máy, không commit
+docs/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+
+# Build / đóng gói
+build/
+dist/
+*.spec
+
+# Bộ nhớ đệm dữ liệu của app
+.cache/
+
+# Editor / OS
+.vscode/
+.idea/
+Thumbs.db
