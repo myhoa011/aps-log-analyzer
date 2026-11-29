@@ -1,36 +1,9 @@
-from datetime import date, datetime
+"""Kho dữ liệu: ghép nhiều file, nhiều ngày; báo cáo file lỗi; không đụng file nguồn (SPEC R1)."""
 
 import pandas as pd
 
-from aps_log_analyzer.data.filenames import devices, parse_log_filename, scan_folder, select
+from aps_log_analyzer.data.filenames import scan_folder
 from aps_log_analyzer.data.store import UNKNOWN_SERIAL, DataStore
-
-
-def test_parse_filename():
-    i = parse_log_filename("x/APS-000346_20260811_000000.csv")
-    assert (i.serial, i.day, i.start) == ("APS-000346", date(2026, 8, 11), datetime(2026, 8, 11))
-    i = parse_log_filename("APS-000015_20160707_094844.CSV")
-    assert i.start == datetime(2016, 7, 7, 9, 48, 44)
-
-
-def test_parse_filename_unrecognized():
-    for name in ("log.csv", "APS-1_2026081_000000.csv", "APS-1_20261399_000000.csv"):
-        assert not parse_log_filename(name).recognized
-
-
-def test_scan_folder_recursive(tmp_path):
-    (tmp_path / "dev1" / "aug").mkdir(parents=True)
-    for rel in ("dev1/aug/APS-000001_20260802_000000.csv", "dev1/APS-000001_20260801_000000.csv",
-                "APS-000002_20260801_121500.csv", "APS-000002_20260801_000000.csv", "notes.csv", "readme.txt"):
-        (tmp_path / rel).write_text("")
-    files, unknown = scan_folder(tmp_path)
-    assert [f.path.name for f in files] == [
-        "APS-000001_20260801_000000.csv", "APS-000001_20260802_000000.csv",
-        "APS-000002_20260801_000000.csv", "APS-000002_20260801_121500.csv"]
-    assert [p.name for p in unknown] == ["notes.csv"]
-    assert devices(files) == {"APS-000001": [date(2026, 8, 1), date(2026, 8, 2)],
-                              "APS-000002": [date(2026, 8, 1)]}
-    assert len(select(files, "APS-000001", date(2026, 8, 2), date(2026, 8, 31))) == 1
 
 
 def test_store_concatenates_days(sample_day1, sample_day2):
@@ -75,7 +48,7 @@ def test_load_does_not_touch_source_files(tmp_path):
     """SPEC R1: app chỉ đọc, nội dung và thời gian sửa của file nguồn giữ nguyên sau khi nạp."""
     import os
     import shutil
-    src = os.path.join(os.path.dirname(__file__), "..", "samples")
+    src = os.path.join(os.path.dirname(__file__), "..", "..", "samples")
     for f in os.listdir(src):
         shutil.copy2(os.path.join(src, f), tmp_path / f)
     before = {p.name: (p.stat().st_mtime_ns, p.stat().st_size) for p in tmp_path.iterdir()}

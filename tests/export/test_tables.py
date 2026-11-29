@@ -1,4 +1,4 @@
-"""Test xuất CSV / XLSX (SPEC R8): đúng số dòng, số không bị làm tròn, tách sheet khi quá giới hạn."""
+"""Xuất CSV / XLSX (SPEC R8): đúng số dòng, số không bị làm tròn, tách sheet khi quá giới hạn."""
 
 import math
 
@@ -7,7 +7,6 @@ import pandas as pd
 import pytest
 from openpyxl import load_workbook
 
-from aps_log_analyzer.export.naming import range_tag, safe_filename, sheet_title
 from aps_log_analyzer.export.tables import export_csv, export_table, export_xlsx
 
 
@@ -66,10 +65,3 @@ def test_xlsx_splits_sheets(frame, tmp_path):
 def test_export_table_picks_format(frame, tmp_path):
     assert export_table(frame, tmp_path / "x.csv").suffix == ".csv"
     assert export_table(frame, tmp_path / "x").suffix == ".xlsx"
-
-
-def test_names():
-    assert safe_filename('APS-000346_APU Stat 10s: "APU 1"') == "APS-000346_APU Stat 10s- -APU 1"
-    assert sheet_title("a/b" * 20, 2).endswith(" (2)") and len(sheet_title("a/b" * 20, 2)) == 31
-    lo, hi = pd.Timestamp("2026-08-11 13:27:32"), pd.Timestamp("2026-08-11 13:31:33")
-    assert range_tag(lo, hi) == "20260811-1327_20260811-1331" and range_tag(None, hi) == ""

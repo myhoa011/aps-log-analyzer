@@ -1,37 +1,11 @@
-"""Test trang Biểu đồ và hộp thoại ngưỡng (Qt offscreen)."""
-
-import os
-import time
+"""Trang Biểu đồ: nối các ô chọn với view model, vẽ, rê chuột, nhảy từ sự kiện, lưu ảnh, xuất ở luồng nền."""
 
 import pandas as pd
-import pytest
+from PySide6.QtCore import QPointF, Qt
+from PySide6.QtWidgets import QApplication
 
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-
-from PySide6.QtCore import QPointF, Qt  # noqa: E402
-from PySide6.QtWidgets import QApplication  # noqa: E402
-
-from aps_log_analyzer.domain import thresholds as T  # noqa: E402
-from aps_log_analyzer.ui.main_window import CHART, EVENTS, MainWindow  # noqa: E402
-
-SAMPLES = os.path.join(os.path.dirname(__file__), "..", "samples")
-
-
-@pytest.fixture(scope="module")
-def win():
-    app = QApplication.instance() or QApplication([])
-    w = MainWindow()
-    w.resize(1400, 900)
-    w.show()
-    w.load_page.set_folder(SAMPLES)
-    w.load_page.btn_load.click()
-    t0 = time.perf_counter()
-    while w.result is None and time.perf_counter() - t0 < 60:
-        app.processEvents()
-        time.sleep(0.01)
-    w.go(CHART)
-    app.processEvents()
-    return w
+from aps_log_analyzer.domain import thresholds as T
+from aps_log_analyzer.ui.main_window import CHART, EVENTS
 
 
 def test_defaults(win):
@@ -130,15 +104,6 @@ def test_threshold_lines_and_violations(win, tmp_path, monkeypatch):
     scatters = [i for i in items if hasattr(i, "opts") and i.opts.get("symbol") == "o"]
     assert scatters, "phải có điểm vượt ngưỡng (VL1N có lúc dưới 370 V)"
     cp.reload_thresholds()
-
-
-def test_save_thresholds_roundtrip(tmp_path, monkeypatch):
-    (tmp_path / "thresholds.json").write_text('{"_note": "giữ lại", "thresholds": []}', encoding="utf-8")
-    monkeypatch.setattr("aps_log_analyzer.config.config_dir", lambda: tmp_path)
-    items = [T.Threshold("Riso12", "<", 50, 60, "APS Stat 60s", "Người dùng")]
-    T.save_thresholds(items)
-    assert T.load_thresholds() == items
-    assert "giữ lại" in (tmp_path / "thresholds.json").read_text(encoding="utf-8")
 
 
 def test_threshold_dialog_reads_rows():
