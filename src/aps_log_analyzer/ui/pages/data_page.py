@@ -1,6 +1,7 @@
 """Màn hình Bảng dữ liệu: dữ liệu gốc theo Log Type và System, lọc theo thời gian, sắp xếp được.
 
 Khoảng thời gian được giữ nguyên khi đổi Log Type / System, để so cùng một đoạn giữa các bảng.
+Logic chọn bảng, tiêu đề cột, lọc và xuất nằm ở viewmodels/data_table.py.
 """
 
 from __future__ import annotations
@@ -9,14 +10,14 @@ import pandas as pd
 from PySide6.QtWidgets import (QComboBox, QFrame, QHBoxLayout, QLabel, QPushButton, QTableView,
                                QVBoxLayout, QWidget)
 
-from aps_log_analyzer.data.reader import TIME_COL
 from aps_log_analyzer.data.store import DataStore
 from aps_log_analyzer.domain.params import ParamBook
-from aps_log_analyzer.export.naming import range_tag
 from aps_log_analyzer.ui.common.export_dialogs import run_export
 from aps_log_analyzer.ui.common.table_model import DataFrameModel
 from aps_log_analyzer.ui.common.time_filter import TimeRangeFilter
 from aps_log_analyzer.ui.common.widgets import filter_label
+from aps_log_analyzer.viewmodels import data_table as vm
+from aps_log_analyzer.viewmodels.data_table import TableSelection
 from aps_log_analyzer.viewmodels.export_job import ExportJob
 
 
@@ -108,10 +109,9 @@ class DataPage(QWidget):
         self.log_type.blockSignals(True)
         self.log_type.clear()
         if self.store:
-            self.log_type.addItems(self.store.log_types(serial))
-            i = self.log_type.findText("APU Stat 10s")
-            if i >= 0:
-                self.log_type.setCurrentIndex(i)
+            types = self.store.log_types(serial)
+            self.log_type.addItems(types)
+            self.log_type.setCurrentIndex(vm.pick(types, vm.DEFAULT_LOG_TYPE))
         self.log_type.blockSignals(False)
         self._fill_systems(self.log_type.currentText())
 
@@ -120,47 +120,33 @@ class DataPage(QWidget):
         self.system.blockSignals(True)
         self.system.clear()
         if self.store:
-            self.system.addItems(self.store.systems(self.device.currentText(), log_type))
-            i = self.system.findText(current)  # giữ System đang chọn nếu bảng mới cũng có
-            if i >= 0:
-                self.system.setCurrentIndex(i)
+            systems = self.store.systems(self.device.currentText(), log_type)
+            self.system.addItems(systems)
+            self.system.setCurrentIndex(vm.pick(systems, current))  # giữ System đang chọn nếu bảng mới cũng có
         self.system.blockSignals(False)
         self._table_changed()
 
+    def selection(self) -> TableSelection:
+        lo, hi = self.time.bounds()
+        return TableSelection(self.device.currentText(), self.log_type.currentText(), self.system.currentText(),
+                              lo, hi)
+
     def current_table(self) -> pd.DataFrame:
-        if not self.store or not self.system.currentText():
-            return pd.DataFrame(columns=[TIME_COL])
-        return self.store.table(self.device.currentText(), self.log_type.currentText(), self.system.currentText())
+        return self.selection().table(self.store)
 
     def _table_changed(self, *_) -> None:
-        df = self.current_table()
-        cols = [c for c in df.columns if c != TIME_COL]
-        self._headers = {TIME_COL: "Thời điểm", **{c: self.params.title(c) for c in cols}}
-        self._tips = {c: self.params.tooltip(c) for c in cols}
+        self._headers, self._tips = vm.headers(self.current_table(), self.params)
         self.apply()
 
     def apply(self, *_) -> None:
-        df = self.current_table()
-        total = len(df)
-        if total:
-            lo, hi = self.time.bounds()
-            df = df[df[TIME_COL].between(lo, hi)]
+        df, total = self.selection().rows(self.store)
         self.model.set_frame(df, headers=self._headers, tooltips=self._tips)
         self.view.resizeColumnsToContents()
-        self.count.setText(f"{len(df):,} dòng" if len(df) == total else f"{len(df):,} / {total:,} dòng")
+        self.count.setText(vm.count_text(len(df), total))
 
     # ---------- xuất file ----------
     def export_job(self) -> ExportJob:
-        """Bảng đang xem (đúng khoảng thời gian và thứ tự sắp xếp) cùng thông tin nguồn."""
-        df = self.model.frame
-        serial, lt, sy = self.device.currentText(), self.log_type.currentText(), self.system.currentText()
-        lo = df[TIME_COL].min() if len(df) else None
-        hi = df[TIME_COL].max() if len(df) else None
-        files = [r.info.path.name for r in self.store.reports if r.info.serial == serial] if self.store else []
-        info = {"Thiết bị": serial, "Log Type": lt, "System": sy,
-                "Khoảng thời gian": f"{lo:%d/%m/%Y %H:%M:%S} → {hi:%d/%m/%Y %H:%M:%S}" if lo is not None else "",
-                "Số dòng": f"{len(df):,}", "File nguồn": ", ".join(files)}
-        return ExportJob(df.copy(), dict(self._headers), f"{lt} - {sy}", f"{serial}_{lt}_{sy}_{range_tag(lo, hi)}", info)
+        return vm.export_job(self.model.frame, self.selection(), self.store, self._headers)
 
     def export_file(self) -> None:
         run_export(self, self.export_job())

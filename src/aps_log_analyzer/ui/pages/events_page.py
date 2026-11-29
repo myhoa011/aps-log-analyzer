@@ -5,6 +5,8 @@ Bộ lọc gồm 3 nhóm, đọc từ trái sang phải:
 - Loại: nút bật/tắt có màu giống màu dòng trong bảng, kèm số sự kiện
 - System: nút bật/tắt cho APS, APU 1…, kèm số sự kiện
 Nút "Xóa bộ lọc" đưa mọi thứ về mặc định.
+
+Lọc, đếm và chuẩn bị xuất nằm ở viewmodels/events.py; file này chỉ dựng widget và nối tín hiệu.
 """
 
 from __future__ import annotations
@@ -16,16 +18,15 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QFrame, QHBoxLayout, QHeade
 
 from aps_log_analyzer.analysis import events as E
 from aps_log_analyzer.data.reader import TIME_COL
-from aps_log_analyzer.export.naming import range_tag
 from aps_log_analyzer.ui.common.export_dialogs import run_export
 from aps_log_analyzer.ui.common.table_model import DataFrameModel
 from aps_log_analyzer.ui.common.time_filter import TimeRangeFilter
 from aps_log_analyzer.ui.common.widgets import chip, divider, filter_label
 from aps_log_analyzer.ui.theme.style import EVENT_COLORS
+from aps_log_analyzer.viewmodels import events as vm
+from aps_log_analyzer.viewmodels.events import HEADERS, EventFilter
 from aps_log_analyzer.viewmodels.export_job import ExportJob
 
-HEADERS = {TIME_COL: "Thời điểm", "system": "System", "kind": "Loại", "action": "Diễn biến",
-           "code": "Mã", "text": "Mô tả"}
 KIND_COLOR = {E.ERROR: EVENT_COLORS["error"], E.WARNING: EVENT_COLORS["warning"], E.STATE: EVENT_COLORS["state"]}
 KIND_KEY = {E.ERROR: "error", E.WARNING: "warning", E.STATE: "state"}
 
@@ -76,7 +77,7 @@ class EventsPage(QWidget):
         row_time.addStretch()
 
         # --- hàng 2: loại, system, tùy chọn ---
-        self.kind_boxes = {k: chip(k, KIND_KEY[k], checked=True) for k in (E.ERROR, E.WARNING, E.STATE)}
+        self.kind_boxes = {k: chip(k, KIND_KEY[k], checked=True) for k in vm.KINDS}
         for b in self.kind_boxes.values():
             b.toggled.connect(self.apply)
         self.sys_row = QHBoxLayout()
@@ -150,16 +151,14 @@ class EventsPage(QWidget):
             b.deleteLater()
         self.system_boxes = {}
         ev = self._events()
-        has = ev is not None and len(ev)
         self.time.blockSignals(True)
-        self.time.set_extent(ev[TIME_COL].min() if has else None, ev[TIME_COL].max() if has else None)
+        self.time.set_extent(*vm.extent(ev))
         self.time.blockSignals(False)
-        if has:
-            for s in sorted(ev["system"].unique(), key=lambda x: (x != "APS", x)):
-                b = chip(s, checked=True)
-                b.toggled.connect(self.apply)
-                self.sys_row.addWidget(b)
-                self.system_boxes[s] = b
+        for s in vm.systems_of(ev):
+            b = chip(s, checked=True)
+            b.toggled.connect(self.apply)
+            self.sys_row.addWidget(b)
+            self.system_boxes[s] = b
         self.reset_filters()
 
     # ---------- lọc ----------
@@ -175,70 +174,42 @@ class EventsPage(QWidget):
         self._busy = False
         self.apply()
 
-    def _base_mask(self, ev: pd.DataFrame) -> pd.Series:
-        """Điều kiện chung (thời gian, tìm, tình trạng đầu file), chưa tính Loại và System."""
+    def current_filter(self) -> EventFilter:
+        """Đọc bộ lọc từ các ô trên màn hình."""
         lo, hi = self.time.bounds()
-        m = ev[TIME_COL].between(lo, hi)
-        if self.only_changes.isChecked():
-            m &= ~ev["action"].isin([E.PRESENT, E.INITIAL])
-        q = self.search.text().strip()
-        if q:
-            m &= ev["text"].str.contains(q, case=False, regex=False) | (ev["code"].astype(str) == q)
-        return m
+        return EventFilter(lo=lo, hi=hi, search=self.search.text(),
+                           kinds=[k for k, b in self.kind_boxes.items() if b.isChecked()],
+                           systems=[s for s, b in self.system_boxes.items() if b.isChecked()],
+                           hide_initial=self.only_changes.isChecked())
 
     def filtered(self) -> pd.DataFrame:
-        ev = self._events()
-        if ev is None:
-            return pd.DataFrame(columns=list(HEADERS))
-        systems = [s for s, b in self.system_boxes.items() if b.isChecked()]
-        kinds = [k for k, b in self.kind_boxes.items() if b.isChecked()]
-        m = self._base_mask(ev) & ev["system"].isin(systems) & ev["kind"].isin(kinds)
-        return ev[m]
-
-    def _update_counts(self, ev: pd.DataFrame) -> None:
-        """Số trên mỗi nút = số sự kiện sẽ hiện nếu bật nút đó (theo các bộ lọc còn lại)."""
-        base = self._base_mask(ev)
-        systems = [s for s, b in self.system_boxes.items() if b.isChecked()]
-        kinds = [k for k, b in self.kind_boxes.items() if b.isChecked()]
-        by_kind = ev[base & ev["system"].isin(systems)]["kind"].value_counts()
-        by_sys = ev[base & ev["kind"].isin(kinds)]["system"].value_counts()
-        for k, b in self.kind_boxes.items():
-            b.setText(f"{k}  {int(by_kind.get(k, 0)):,}")
-        for s, b in self.system_boxes.items():
-            b.setText(f"{s}  {int(by_sys.get(s, 0)):,}")
+        return self.current_filter().apply(self._events())
 
     def apply(self, *_) -> None:
         if self._busy:
             return
         ev = self._events()
         if ev is None or ev.empty:
-            self.model.set_frame(pd.DataFrame(columns=list(HEADERS)))
-            self.count.setText("Không có sự kiện")
+            self.model.set_frame(vm.empty_frame())
+            self.count.setText(vm.count_text(0, 0))
             return
-        df = self.filtered()
+        flt = self.current_filter()
+        df = flt.apply(ev)
         bg = [KIND_COLOR.get(k) for k in df["kind"]]
         fg = [EVENT_COLORS["cleared_fg"] if a == E.CLEAR else None for a in df["action"]]
         self.model.set_frame(df, background=bg, foreground=fg)
         self.view.resizeColumnsToContents()
         self.view.horizontalHeader().setSectionResizeMode(len(HEADERS) - 1, QHeaderView.Stretch)
-        self._update_counts(ev)
-        self.count.setText(f"Hiện {len(df):,} / {len(ev):,} sự kiện")
+        by_kind, by_sys = flt.counts(ev)
+        for k, b in self.kind_boxes.items():
+            b.setText(f"{k}  {by_kind.get(k, 0):,}")
+        for s, b in self.system_boxes.items():
+            b.setText(f"{s}  {by_sys.get(s, 0):,}")
+        self.count.setText(vm.count_text(len(df), len(ev)))
 
     # ---------- xuất file ----------
     def export_job(self) -> ExportJob:
-        df = self.model.frame
-        serial = self.device.currentText()
-        lo, hi = self.time.bounds()
-        kinds = [k for k, b in self.kind_boxes.items() if b.isChecked()]
-        systems = [s for s, b in self.system_boxes.items() if b.isChecked()]
-        info = {"Thiết bị": serial,
-                "Khoảng thời gian": f"{lo:%d/%m/%Y %H:%M:%S} → {hi:%d/%m/%Y %H:%M:%S}" if lo is not None else "",
-                "Loại": ", ".join(kinds), "System": ", ".join(systems),
-                "Tìm": self.search.text().strip() or "(không)",
-                "Ẩn tình trạng đầu file": "Có" if self.only_changes.isChecked() else "Không",
-                "Số sự kiện": f"{len(df):,}"}
-        tag = range_tag(df[TIME_COL].min(), df[TIME_COL].max()) if len(df) else ""
-        return ExportJob(df.copy(), HEADERS, "Sự kiện", f"{serial}_SuKien_{tag}", info, noun="sự kiện")
+        return vm.export_job(self.model.frame, self.device.currentText(), self.current_filter())
 
     def export_file(self) -> None:
         run_export(self, self.export_job())

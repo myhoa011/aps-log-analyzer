@@ -7,7 +7,6 @@ import time
 from datetime import date
 from pathlib import Path
 
-import pandas as pd
 from PySide6.QtCore import QDate, Qt, Signal
 from PySide6.QtWidgets import (QDateEdit, QFileDialog, QFormLayout, QFrame, QHBoxLayout, QHeaderView, QLabel,
                                QListWidget, QListWidgetItem, QMessageBox, QProgressBar, QPushButton,
@@ -18,28 +17,12 @@ from aps_log_analyzer.domain.codes import CodeBook
 from aps_log_analyzer.ui.common.table_model import DataFrameModel
 from aps_log_analyzer.ui.common.widgets import EmptyState, icon, make_card
 from aps_log_analyzer.ui.common.workers import LoadResult, LoadWorker, start_in_thread
+from aps_log_analyzer.viewmodels import load as vm
 
 log = logging.getLogger(__name__)
 FILES_TIP = "Dùng khi tên file không đúng mẫu SốSerial_YYYYMMDD_hhmmss.csv"
-REPORT_HEADERS = {"file": "File", "serial": "Thiết bị", "encoding": "Encoding", "data_lines": "Dòng dữ liệu",
-                  "read": "Đọc được", "rejected": "Bị loại", "details": "Chi tiết"}
-
-
 def _qdate(d: date) -> QDate:
     return QDate(d.year, d.month, d.day)
-
-
-def report_frame(result: LoadResult) -> pd.DataFrame:
-    rows = []
-    for r in result.store.reports:
-        p = r.parsed
-        if p is None:
-            rows.append((r.info.path.name, r.info.serial or "?", "", 0, 0, 0, f"Không đọc được: {r.error}"))
-            continue
-        details = [f"{n:,} dòng: {reason}" for reason, n in p.rejected_by_reason().items()] + p.warnings
-        rows.append((r.info.path.name, r.info.serial or "(không rõ)", p.encoding, p.data_lines,
-                     p.read_total, len(p.rejected), "; ".join(details)))
-    return pd.DataFrame(rows, columns=list(REPORT_HEADERS))
 
 
 class LoadPage(QWidget):
@@ -116,7 +99,7 @@ class LoadPage(QWidget):
             card, value = make_card(label)
             self.cards[key] = value
             cards_row.addWidget(card, {"device": 2, "range": 3}.get(key, 2))
-        self.report_model = DataFrameModel(headers=REPORT_HEADERS)
+        self.report_model = DataFrameModel(headers=vm.REPORT_HEADERS)
         self.report_view = QTableView()
         self.report_view.setModel(self.report_model)
         self.report_view.horizontalHeader().setStretchLastSection(True)
@@ -185,10 +168,7 @@ class LoadPage(QWidget):
     def set_folder(self, folder: str | Path) -> None:
         self.files, unknown = scan_folder(folder)
         self.devs = devices(self.files)
-        text = f"{folder}  —  {len(self.files)} file log, {len(self.devs)} thiết bị"
-        if unknown:
-            text += f" (bỏ qua {len(unknown)} file tên sai mẫu)"
-        self.folder_label.setText(text)
+        self.folder_label.setText(vm.folder_text(folder, len(self.files), len(self.devs), len(unknown)))
         self.left_panel.setVisible(True)
         self.stage.setCurrentIndex(1)
         self.dev_list.clear()
@@ -213,8 +193,7 @@ class LoadPage(QWidget):
             w.setDateRange(lo, hi)
         self.date_from.setDate(lo)
         self.date_to.setDate(hi)
-        shown = ", ".join(d.strftime("%d/%m") for d in days[:31])
-        self.days_label.setText(f"{len(days)} ngày: {shown}{' …' if len(days) > 31 else ''}")
+        self.days_label.setText(vm.days_text(days))
         self.btn_load.setEnabled(True)
 
     def choose_files(self) -> None:
@@ -263,39 +242,31 @@ class LoadPage(QWidget):
         self.progress.setVisible(False)
         self.btn_load.setEnabled(self.dev_list.currentItem() is not None)
         s = result.store
-        self.report_model.set_frame(report_frame(result))
+        summary = vm.LoadSummary.of(s, result.events)
+        self.report_model.set_frame(vm.report_frame(s))
         self.report_view.resizeColumnsToContents()
-        self.report_view.horizontalHeader().setSectionResizeMode(len(REPORT_HEADERS) - 1, QHeaderView.Stretch)
-        failed = sum(r.parsed is None for r in s.reports)
+        self.report_view.horizontalHeader().setSectionResizeMode(len(vm.REPORT_HEADERS) - 1, QHeaderView.Stretch)
         log.info("Nạp xong %d file trong %.1f s: đọc %d dòng, loại %d / %d dòng, %d file lỗi",
                  len(s.reports), time.perf_counter() - self._t0, s.read_total, s.rejected_total,
-                 s.data_lines, failed)
+                 s.data_lines, summary.failed)
         for r in s.reports:
             if r.parsed is None:
                 log.warning("Không đọc được %s: %s", r.info.path, r.error)
             elif r.parsed.rejected:
                 log.warning("%s: loại %d dòng %s", r.info.path.name, len(r.parsed.rejected),
                             dict(r.parsed.rejected_by_reason()))
-        msg = (f"Đã nạp {len(s.reports)} file: đọc được {s.read_total:,} dòng, bị loại {s.rejected_total:,} dòng"
-               f" trên tổng {s.data_lines:,} dòng dữ liệu.")
-        if failed:
-            msg += f" {failed} file không đọc được (xem bảng)."
-        self.status.setText(msg)
-        self._fill_cards(result)
+        self.status.setText(summary.status_text)
+        self._fill_cards(summary)
         self.cards_box.setVisible(True)
         self.loaded.emit(result)
 
-    def _fill_cards(self, result: LoadResult) -> None:
-        s = result.store
-        lo, hi = s.time_extent()
-        self.cards["device"].setText(", ".join(s.serials()) or "–")
-        self.cards["range"].setText(f"{lo:%d/%m %H:%M} → {hi:%d/%m %H:%M}" if lo is not None else "–")
-        self.cards["read"].setText(f"{s.read_total:,}")
-        self.cards["rejected"].setText(f"{s.rejected_total:,}")
-        self.cards["rejected"].setObjectName("cardValueWarn" if s.rejected_total else "cardValue")
-        self.cards["rejected"].style().unpolish(self.cards["rejected"])
-        self.cards["rejected"].style().polish(self.cards["rejected"])
-        self.cards["events"].setText(f"{sum(len(e) for e in result.events.values()):,}")
+    def _fill_cards(self, summary: vm.LoadSummary) -> None:
+        for key, text in summary.cards.items():
+            self.cards[key].setText(text)
+        warn = self.cards["rejected"]  # có dòng bị loại thì tô màu cảnh báo
+        warn.setObjectName("cardValueWarn" if summary.rejected else "cardValue")
+        warn.style().unpolish(warn)
+        warn.style().polish(warn)
 
     def _on_failed(self, tb: str) -> None:
         log.error("Nạp dữ liệu bị lỗi\n%s", tb)

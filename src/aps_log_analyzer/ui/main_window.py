@@ -21,6 +21,7 @@ from aps_log_analyzer.ui.pages.data_page import DataPage
 from aps_log_analyzer.ui.pages.events_page import EventsPage
 from aps_log_analyzer.ui.pages.load_page import LoadPage
 from aps_log_analyzer.ui.pages.threshold_dialog import ThresholdDialog
+from aps_log_analyzer.viewmodels.load import LoadSummary
 
 APP_NAME = "APS Log Analyzer"
 LOAD, EVENTS, CHART, DATA = range(4)
@@ -153,12 +154,10 @@ class MainWindow(QMainWindow):
         self.events_page.set_events(result.events)
         self.data_page.set_store(result.store)
         self.chart_page.set_data(result.store, result.events)
-        s = result.store
-        lo, hi = s.time_extent()
-        n_events = sum(len(e) for e in result.events.values())
-        self.side_serial.setText(", ".join(s.serials()) or "–")
-        self.side_range.setText(f"{lo:%d/%m %H:%M} → {hi:%d/%m %H:%M}" if lo is not None else "")
-        self.side_status.setText(f"{s.read_total:,} dòng · {n_events:,} sự kiện")
+        summary = LoadSummary.of(result.store, result.events)
+        self.side_serial.setText(summary.serials or "–")
+        self.side_range.setText(summary.range_text)
+        self.side_status.setText(summary.side_status)
         self.pages[LOAD].header.title.setText("Nạp dữ liệu")
         self.side.setVisible(True)
         self.go(EVENTS)  # nạp xong thì mở luôn trang Sự kiện
