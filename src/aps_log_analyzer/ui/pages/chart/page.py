@@ -6,11 +6,13 @@ dùng chung trục thời gian, mỗi thông số một khung (không dùng 2 tr
 Hai chế độ:
 - Theo thời gian: trục x là thời gian thật (hoặc chỉ ban ngày khi bật 'Bỏ 18:00–06:00').
 - So sánh ngày: một System, các ngày chồng lên nhau theo giờ trong ngày (0–24 h).
+
+File này chỉ dựng widget, đọc lựa chọn thành ChartRequest và gọi phần vẽ.
+Dữ liệu từng khung tính ở viewmodels/chart.py; vẽ lên pyqtgraph ở render.py; trục x ở axes.py.
 """
 
 from __future__ import annotations
 
-import numpy as np
 import pandas as pd
 import pyqtgraph as pg
 from PySide6.QtCore import Qt, Signal
@@ -18,39 +20,21 @@ from PySide6.QtGui import QColor, QFont, QImage, QPainter
 from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
                                QListWidget, QListWidgetItem, QMessageBox, QPushButton, QVBoxLayout, QWidget)
 
-from aps_log_analyzer.analysis import series as C
-from aps_log_analyzer.analysis import events as E
-from aps_log_analyzer.analysis.day_window import DayWindow
-from aps_log_analyzer.analysis.violations import violations
 from aps_log_analyzer.config import param_name
-from aps_log_analyzer.data.reader import TIME_COL
 from aps_log_analyzer.data.store import DataStore
 from aps_log_analyzer.domain.params import ParamBook
-from aps_log_analyzer.domain.thresholds import Threshold, find_column, load_thresholds
+from aps_log_analyzer.domain.thresholds import Threshold, load_thresholds
 from aps_log_analyzer.ui.common.export_dialogs import ask_save_path, show_saved
 from aps_log_analyzer.ui.common.time_filter import TimeRangeFilter
 from aps_log_analyzer.ui.common.widgets import chip, filter_label
+from aps_log_analyzer.ui.pages.chart import render
 from aps_log_analyzer.ui.pages.chart.axes import DayAxis, HourAxis, TimeAxis
-from aps_log_analyzer.ui.theme.style import BORDER, MUTED, NAVY, TEXT
+from aps_log_analyzer.ui.theme.style import TEXT
+from aps_log_analyzer.viewmodels import chart as vm
+from aps_log_analyzer.viewmodels.chart import DAY_MODE, TIME_MODE, ChartRequest, PanelSpec
+from aps_log_analyzer.viewmodels.palette import system_color
 
-# Bảng màu phân loại đã kiểm tra mù màu (skill dataviz). Màu đi theo System, không theo thứ tự hiển thị.
-SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"]
 SYS_COLS = 3  # số nút System trên một hàng
-SYSTEM_COLOR = {"APU 1": SERIES[0], "APU 2": SERIES[1], "APU 3": SERIES[2], "APU 4": SERIES[3],
-                "APU 5": SERIES[4], "APU 6": SERIES[5], "APS": SERIES[6]}
-THRESHOLD_COLOR = "#B42318"  # màu trạng thái 'nghiêm trọng', không trùng màu dòng dữ liệu
-EVENT_COLOR = "#B42318"
-FOCUS_COLOR = NAVY
-MAX_PANELS = 6
-DEFAULT_PARAMS = ["VL1N", "Vdc"]
-TIME_MODE, DAY_MODE = 0, 1
-
-# Tắt khử răng cưa: với vài chục nghìn điểm, bật lên làm mỗi lần phóng to mất ~1,5 s thay vì ~0,1 s (SPEC R5)
-pg.setConfigOptions(antialias=False, background="w", foreground=MUTED)
-
-
-def system_color(system: str, i: int = 0) -> str:
-    return SYSTEM_COLOR.get(system, SERIES[i % len(SERIES)])
 
 
 class ChartPage(QWidget):
@@ -64,13 +48,11 @@ class ChartPage(QWidget):
         self.serial = ""
         self.thresholds: list[Threshold] = load_thresholds()
         self.system_chips: dict[str, QPushButton] = {}
-        self.window = DayWindow(6, 18)
+        self.window = vm.DAY_WINDOW
         self.focus_time: pd.Timestamp | None = None
-        self._curves: list[list[tuple[str, np.ndarray, np.ndarray]]] = []  # theo khung: (tên, x, y)
+        self.panels: list[PanelSpec] = []  # dữ liệu các khung đang vẽ
         self._plots: list[pg.PlotItem] = []
         self._vlines: list[pg.InfiniteLine] = []
-        self._titles: list[str] = []
-        self._units: list[str] = []
         self._busy = False
 
         # ---------- bảng điều khiển bên trái ----------
@@ -151,7 +133,7 @@ class ChartPage(QWidget):
         dl.addWidget(self.day_refs)
         self.day_widgets.setVisible(False)
         sl.addWidget(self.day_widgets)
-        sl.addWidget(filter_label(f"Thông số (tối đa {MAX_PANELS})"))
+        sl.addWidget(filter_label(f"Thông số (tối đa {vm.MAX_PANELS})"))
         sl.addWidget(self.param_search)
         sl.addWidget(self.param_list, 1)
         sl.addWidget(self.param_hint)
@@ -213,26 +195,16 @@ class ChartPage(QWidget):
         self.serial = store.serials()[0] if store.serials() else ""
         self._busy = True
         self.log_type.clear()
-        types = [lt for lt in store.log_types(self.serial) if self._numeric_columns(lt)]
+        types = vm.plottable_log_types(store, self.serial)
         self.log_type.addItems(types)
-        if "APU Stat 10s" in types:
-            self.log_type.setCurrentText("APU Stat 10s")
+        if vm.DEFAULT_LOG_TYPE in types:
+            self.log_type.setCurrentText(vm.DEFAULT_LOG_TYPE)
         self._busy = False
         self._log_type_changed(self.log_type.currentText())
 
     def reload_thresholds(self) -> None:
         self.thresholds = load_thresholds()
         self.redraw()
-
-    def _numeric_columns(self, log_type: str) -> list[str]:
-        if not self.store:
-            return []
-        systems = self.store.systems(self.serial, log_type)
-        if not systems:
-            return []
-        df = self.store.table(self.serial, log_type, systems[0])
-        skip = ("Error", "Err", "Warning")
-        return [c for c in df.columns if c != TIME_COL and not param_name(c).startswith(skip)]
 
     def _log_type_changed(self, log_type: str) -> None:
         if self._busy or not self.store:
@@ -259,9 +231,9 @@ class ChartPage(QWidget):
         if not any(b.isChecked() for b in self.system_chips.values()) and systems:
             self.system_chips[systems[0]].setChecked(True)
 
-        prev_params = set(self.selected_params()) or set(DEFAULT_PARAMS)
+        prev_params = set(self.selected_params()) or set(vm.DEFAULT_PARAMS)
         self.param_list.clear()
-        for col in self._numeric_columns(log_type):
+        for col in vm.plottable_columns(self.store, self.serial, log_type):
             it = QListWidgetItem(f"{self.params.title(col)}   {self.params.info(col).get('label', '')}")
             it.setData(Qt.UserRole, col)
             it.setToolTip(self.params.tooltip(col))
@@ -278,28 +250,23 @@ class ChartPage(QWidget):
         self.redraw()
 
     def _fill_days(self) -> None:
-        days = sorted({d for s in self.store.systems(self.serial, self.log_type.currentText())
-                       for d in self.store.table(self.serial, self.log_type.currentText(), s)[TIME_COL]
-                       .dt.normalize().unique()})
+        days = vm.days_of(self.store, self.serial, self.log_type.currentText())
         prev_base = self.day_base.currentData()
         self.day_base.blockSignals(True)
         self.day_refs.blockSignals(True)
         self.day_base.clear()
         self.day_refs.clear()
+        base = prev_base if prev_base in days else (days[-1] if days else None)
+        refs = vm.default_ref_days(days, base)
         for d in days:
-            d = pd.Timestamp(d)
             self.day_base.addItem(f"{d:%d/%m/%Y}", d)
             it = QListWidgetItem(f"{d:%d/%m/%Y}")
             it.setData(Qt.UserRole, d)
             it.setFlags(it.flags() | Qt.ItemIsUserCheckable)
-            it.setCheckState(Qt.Unchecked)
+            it.setCheckState(Qt.Checked if d in refs else Qt.Unchecked)
             self.day_refs.addItem(it)
-        if days:
-            idx = self.day_base.findData(prev_base) if prev_base is not None else -1
-            self.day_base.setCurrentIndex(idx if idx >= 0 else len(days) - 1)
-            for i in range(self.day_refs.count()):  # mặc định so với các ngày còn lại
-                if i != self.day_base.currentIndex():
-                    self.day_refs.item(i).setCheckState(Qt.Checked)
+        if base is not None:
+            self.day_base.setCurrentIndex(days.index(base))
         self.day_base.blockSignals(False)
         self.day_refs.blockSignals(False)
         self._hide_base_in_refs()
@@ -344,6 +311,18 @@ class ChartPage(QWidget):
     def selected_params(self) -> list[str]:
         return [param_name(c) for c in self.selected_columns()]
 
+    def checked_ref_days(self) -> list[pd.Timestamp]:
+        return [self.day_refs.item(i).data(Qt.UserRole) for i in range(self.day_refs.count())
+                if self.day_refs.item(i).checkState() == Qt.Checked]
+
+    def request(self) -> ChartRequest:
+        """Đọc toàn bộ lựa chọn trên màn hình."""
+        return ChartRequest(serial=self.serial, log_type=self.log_type.currentText(),
+                            columns=self.selected_columns(), systems=self.selected_systems(), mode=self.mode(),
+                            skip_night=self.skip_night.isChecked(), show_events=self.show_events.isChecked(),
+                            show_thresholds=self.show_thresholds.isChecked(), base_day=self.day_base.currentData(),
+                            ref_days=self.checked_ref_days(), focus_time=self.focus_time)
+
     def select_params(self, names: list[str]) -> None:
         self._busy = True
         for i in range(self.param_list.count()):
@@ -362,11 +341,11 @@ class ChartPage(QWidget):
         if self._busy:
             return
         cols = self.selected_columns()
-        if len(cols) > MAX_PANELS and item.checkState() == Qt.Checked:
+        if len(cols) > vm.MAX_PANELS and item.checkState() == Qt.Checked:
             self.param_list.blockSignals(True)
             item.setCheckState(Qt.Unchecked)
             self.param_list.blockSignals(False)
-            self.param_hint.setText(f"Chỉ vẽ tối đa {MAX_PANELS} thông số cùng lúc")
+            self.param_hint.setText(f"Chỉ vẽ tối đa {vm.MAX_PANELS} thông số cùng lúc")
             return
         self.param_hint.setText("")
         self.redraw()
@@ -396,13 +375,9 @@ class ChartPage(QWidget):
         if not self._plots:
             return
         lo, hi = self.time.bounds()
-        self._set_x_range(C.to_seconds(np.array([lo.to_datetime64()]))[0],
-                          C.to_seconds(np.array([hi.to_datetime64()]))[0])
-
-    def _set_x_range(self, x0: float, x1: float) -> None:
-        if self.skip_night.isChecked() and self.mode() == TIME_MODE:
-            x0, x1 = self.window.to_compressed(x0), self.window.to_compressed(x1)
-        if self._plots and x1 > x0:
+        req = self.request()
+        x0, x1 = vm.view_x(lo, req, self.window), vm.view_x(hi, req, self.window)
+        if x1 > x0:
             self._plots[0].setXRange(x0, x1, padding=0.01)
 
     def show_event(self, ts: pd.Timestamp, around_s: float = 120) -> None:
@@ -410,12 +385,11 @@ class ChartPage(QWidget):
         self.focus_time = pd.Timestamp(ts)
         if self.mode() != TIME_MODE:
             self.mode_time.setChecked(True)
-        if self.skip_night.isChecked() and not (6 <= self.focus_time.hour < 18):
+        if self.skip_night.isChecked() and not vm.is_daytime(self.focus_time, self.window):
             self.skip_night.setChecked(False)  # thời điểm ban đêm: phải hiện cả ban đêm
         self.redraw()
         self.time.blockSignals(True)
-        self.time.set_range((self.focus_time - pd.Timedelta(seconds=around_s)).floor("s"),
-                            (self.focus_time + pd.Timedelta(seconds=around_s)).ceil("s"))
+        self.time.set_range(*vm.focus_window(self.focus_time, around_s))
         self.time._edited()  # chuyển sang 'Tùy chọn'
         self.time.blockSignals(False)
         self._time_changed()
@@ -425,176 +399,27 @@ class ChartPage(QWidget):
         if self._busy or not self.store:
             return
         self.canvas.clear()
-        self._plots, self._vlines, self._curves, self._titles, self._units = [], [], [], [], []
-        cols = self.selected_columns()
-        systems = self.selected_systems()
-        has = bool(cols and systems)
-        self.empty_note.setVisible(not has)
-        self.canvas.setVisible(has)
-        if not has:
-            return
-        if self.mode() == DAY_MODE:
-            self._draw_days(cols, systems[0])
-        else:
-            self._draw_time(cols, systems)
+        self._plots, self._vlines = [], []
+        req = self.request()
+        self.panels = vm.build_panels(self.store, self.events, self.thresholds, self.params, req, self.window)
+        self.empty_note.setVisible(not req.can_draw)
+        self.canvas.setVisible(req.can_draw)
+        for row, spec in enumerate(self.panels):
+            last = row == len(self.panels) - 1
+            p, v = render.new_plot(self.canvas, row, self._axis(req), last, self._plots[0] if self._plots else None)
+            render.draw_panel(p, spec)
+            self._plots.append(p)
+            self._vlines.append(v)
         self._update_titles(None)
+        if req.mode == TIME_MODE:
+            self._time_changed()
 
-    def _new_plot(self, row: int, axis: pg.AxisItem | None, last: bool) -> pg.PlotItem:
-        p = self.canvas.addPlot(row=row, col=0, axisItems={"bottom": axis} if axis else None)
-        p.showGrid(x=True, y=True, alpha=0.12)
-        p.getAxis("left").setWidth(64)
-        for name in ("left", "bottom"):
-            ax = p.getAxis(name)
-            ax.setPen(pg.mkPen(BORDER))
-            ax.setTextPen(pg.mkPen(MUTED))
-        if not last:
-            p.getAxis("bottom").setStyle(showValues=False)
-        if self._plots:
-            p.setXLink(self._plots[0])
-        p.setMenuEnabled(True)
-        v = pg.InfiniteLine(angle=90, movable=False, pen=pg.mkPen(MUTED, width=1, style=Qt.DotLine))
-        v.setVisible(False)
-        p.addItem(v, ignoreBounds=True)
-        self._plots.append(p)
-        self._vlines.append(v)
-        return p
-
-    def _axis(self, last: bool) -> pg.AxisItem:
-        if self.mode() == DAY_MODE:
+    def _axis(self, req: ChartRequest) -> pg.AxisItem:
+        if req.mode == DAY_MODE:
             return HourAxis("bottom")
-        if self.skip_night.isChecked():
+        if req.skip_night:
             return DayAxis(self.window)
         return TimeAxis()
-
-    def _transform(self, x: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-        if self.skip_night.isChecked() and self.mode() == TIME_MODE:
-            return self.window.compress(x, y)
-        return x, y
-
-    def _draw_time(self, cols: list[str], systems: list[str]) -> None:
-        log_type = self.log_type.currentText()
-        end = None
-        if C.is_trig(log_type):  # bậc thang kéo tới cuối dữ liệu của thiết bị
-            _, last = self.store.time_extent(self.serial)
-            end = C.to_seconds(np.array([last.to_datetime64()]))[0] if last is not None else None
-        for row, col in enumerate(cols):
-            p = self._new_plot(row, self._axis(row == len(cols) - 1), row == len(cols) - 1)
-            curves = []
-            for i, sy in enumerate(systems):
-                df = self.store.table(self.serial, log_type, sy)
-                if col not in df.columns or df.empty:
-                    continue
-                x, y = C.series_xy(df, col, log_type, end=end)
-                x, y = self._transform(x, y)
-                item = p.plot(x, y, pen=pg.mkPen(system_color(sy, i), width=2), connect="finite", name=sy)
-                item.setDownsampling(auto=True, method="peak")
-                item.setClipToView(True)
-                curves.append((sy, x, y))
-                if self.show_thresholds.isChecked():
-                    self._draw_violations(p, df, col, log_type)
-            self._curves.append(curves)
-            self._titles.append(param_name(col))
-            self._units.append(self.params.unit(col))
-            if self.show_thresholds.isChecked():
-                self._draw_threshold_lines(p, col, log_type)
-            if self.show_events.isChecked():
-                self._draw_events(p, systems)
-            self._draw_focus(p)
-            if self.skip_night.isChecked():
-                self._draw_day_separators(p, curves)
-        self._time_changed()
-
-    def _draw_days(self, cols: list[str], system: str) -> None:
-        log_type = self.log_type.currentText()
-        base = self.day_base.currentData()
-        refs = [self.day_refs.item(i).data(Qt.UserRole) for i in range(self.day_refs.count())
-                if self.day_refs.item(i).checkState() == Qt.Checked]
-        days = [base] + [d for d in refs if d != base] if base is not None else refs
-        df_all = self.store.table(self.serial, log_type, system)
-        for row, col in enumerate(cols):
-            p = self._new_plot(row, self._axis(row == len(cols) - 1), row == len(cols) - 1)
-            curves = []
-            for i, day in enumerate(days):
-                df = df_all[(df_all[TIME_COL] >= day) & (df_all[TIME_COL] < day + pd.Timedelta(days=1))]
-                if df.empty or col not in df.columns:
-                    continue
-                x, y = C.series_xy(df, col, log_type)
-                h = C.time_of_day(x)
-                if self.skip_night.isChecked():
-                    keep = (h >= 6) & (h <= 18)
-                    h, y = h[keep], y[keep]
-                width = 2.5 if i == 0 else 2
-                item = p.plot(h, y, pen=pg.mkPen(SERIES[i % len(SERIES)], width=width), connect="finite",
-                              name=f"{day:%d/%m}")
-                item.setDownsampling(auto=True, method="peak")
-                curves.append((f"{day:%d/%m}" + (" (gốc)" if i == 0 else ""), h, y))
-            self._curves.append(curves)
-            self._titles.append(param_name(col))
-            self._units.append(self.params.unit(col))
-            if self.show_thresholds.isChecked():
-                self._draw_threshold_lines(p, col, log_type)
-            p.setXRange(6 if self.skip_night.isChecked() else 0, 18 if self.skip_night.isChecked() else 24,
-                        padding=0.01)
-
-    # ---------- lớp phủ ----------
-    def _thresholds_for(self, col: str, log_type: str) -> list[Threshold]:
-        return [t for t in self.thresholds
-                if t.parameter == param_name(col) and (t.log_type in (None, "", log_type))]
-
-    def _draw_threshold_lines(self, p: pg.PlotItem, col: str, log_type: str) -> None:
-        for t in self._thresholds_for(col, log_type):
-            line = pg.InfiniteLine(pos=t.value, angle=0, movable=False,
-                                   pen=pg.mkPen(THRESHOLD_COLOR, width=1.5, style=Qt.DashLine),
-                                   label=f"Ngưỡng {t.op} {t.value:g}",
-                                   labelOpts={"position": 0.02, "color": THRESHOLD_COLOR, "anchors": [(0, 1), (0, 1)]})
-            p.addItem(line, ignoreBounds=True)
-
-    def _draw_violations(self, p: pg.PlotItem, df: pd.DataFrame, col: str, log_type: str) -> None:
-        for t in self._thresholds_for(col, log_type):
-            v = violations(df, t)
-            if v.empty:
-                continue
-            column = find_column(df, t.parameter)
-            m = np.zeros(len(df), dtype=bool)
-            times = df[TIME_COL].to_numpy()
-            for s, e in zip(v["start"].to_numpy(), v["end"].to_numpy()):
-                m |= (times >= s) & (times <= e)
-            x = C.to_seconds(df[TIME_COL].to_numpy()[m])
-            y = df[column].to_numpy(dtype="float64")[m]
-            x, y = self._transform(x, y)
-            p.plot(x, y, pen=None, symbol="o", symbolSize=8, symbolBrush=THRESHOLD_COLOR,
-                   symbolPen=pg.mkPen("w", width=1.5))
-
-    def _draw_events(self, p: pg.PlotItem, systems: list[str]) -> None:
-        ev = self.events.get(self.serial)
-        if ev is None or ev.empty:
-            return
-        m = (ev["kind"] == E.ERROR) & (ev["action"] == E.APPEAR) & ev["system"].isin(systems + ["APS"])
-        times = np.unique(C.to_seconds(ev.loc[m, TIME_COL].to_numpy()))
-        if self.skip_night.isChecked():
-            times, _ = self.window.compress(times, np.zeros(len(times)))
-            times = times[~np.isnan(times)]
-        pen = pg.mkPen(QColor(EVENT_COLOR).lighter(130), width=1, style=Qt.DashLine)
-        for x in times:
-            p.addItem(pg.InfiniteLine(pos=float(x), angle=90, movable=False, pen=pen), ignoreBounds=True)
-
-    def _draw_focus(self, p: pg.PlotItem) -> None:
-        if self.focus_time is None:
-            return
-        x = C.to_seconds(np.array([self.focus_time.to_datetime64()]))[0]
-        if self.skip_night.isChecked():
-            x = self.window.to_compressed(x)
-        p.addItem(pg.InfiniteLine(pos=x, angle=90, movable=False, pen=pg.mkPen(FOCUS_COLOR, width=2)),
-                  ignoreBounds=True)
-
-    def _draw_day_separators(self, p: pg.PlotItem, curves) -> None:
-        xs = [c[1] for c in curves if len(c[1])]
-        if not xs:
-            return
-        x0, x1 = min(float(np.nanmin(x)) for x in xs), max(float(np.nanmax(x)) for x in xs)
-        for b in self.window.day_starts(x0, x1):
-            p.addItem(pg.InfiniteLine(pos=b, angle=90, movable=False,
-                                      pen=pg.mkPen(MUTED, width=1, style=Qt.DashDotLine)), ignoreBounds=True)
 
     # ---------- đọc giá trị khi rê chuột ----------
     def _mouse_moved(self, pos) -> None:
@@ -611,43 +436,17 @@ class ChartPage(QWidget):
                 v.setPos(x)
         self._update_titles(x)
 
-    def _x_label(self, x: float) -> str:
-        if self.mode() == DAY_MODE:
-            return f"{int(x) % 24:02d}:{int((x % 1) * 60):02d}"
-        real = self.window.to_real(x) if self.skip_night.isChecked() else x
-        return C.from_seconds(real).strftime("%d/%m/%Y %H:%M:%S")
-
     def _update_titles(self, x: float | None) -> None:
-        for p, curves, name, unit in zip(self._plots, self._curves, self._titles, self._units):
-            head = f"<span style='color:{TEXT}; font-weight:600'>{name}</span>"
-            if unit:
-                head += f"<span style='color:{MUTED}'> ({unit})</span>"
-            if x is not None:
-                head += f"<span style='color:{MUTED}'>  ·  {self._x_label(x)}</span>"
-            parts = []
-            for i, (label, cx, cy) in enumerate(curves):
-                color = SYSTEM_COLOR.get(label, SERIES[i % len(SERIES)]) if self.mode() == TIME_MODE \
-                    else SERIES[i % len(SERIES)]
-                val = ""
-                if x is not None:
-                    v = C.nearest_value(cx, cy, x)
-                    val = f" <b>{v:.6g}</b>" if v is not None else " –"
-                parts.append(f"<span style='color:{color}'>■</span>"
-                             f"<span style='color:{TEXT}'> {label}{val}</span>")
-            p.setTitle(head + "&nbsp;&nbsp;&nbsp;" + "&nbsp;&nbsp;&nbsp;".join(parts), justify="left", size="10pt")
+        text = vm.x_label(x, self.mode(), self.skip_night.isChecked(), self.window) if x is not None else ""
+        for p, spec in zip(self._plots, self.panels):
+            p.setTitle(render.title_html(spec, x, text), justify="left", size="10pt")
 
     # ---------- lưu ảnh ----------
     def chart_title(self) -> str:
         """Dòng tiêu đề trên ảnh: thiết bị, Log Type, System và khoảng đang xem."""
-        lt = self.log_type.currentText()
-        if self.mode() == DAY_MODE:
-            refs = [self.day_refs.item(i).text() for i in range(self.day_refs.count())
-                    if self.day_refs.item(i).checkState() == Qt.Checked]
-            sy = ", ".join(self.selected_systems())
-            return (f"{self.serial}  ·  {lt}  ·  {sy}  ·  Ngày {self.day_base.currentText()}"
-                    + (f" so với {', '.join(refs)}" if refs else ""))
         x0, x1 = self._plots[0].vb.viewRange()[0] if self._plots else (0, 0)
-        return f"{self.serial}  ·  {lt}  ·  {self._x_label(x0)} → {self._x_label(x1)}"
+        refs = [f"{d:%d/%m/%Y}" for d in self.checked_ref_days()]
+        return vm.chart_title(self.request(), x0, x1, self.day_base.currentText(), refs, self.window)
 
     def chart_image(self) -> QImage:
         """Ảnh các khung biểu đồ, không có vạch rê chuột, kèm dòng tiêu đề ở trên."""
@@ -676,8 +475,7 @@ class ChartPage(QWidget):
         if not self._plots:
             QMessageBox.information(self, "Chưa có biểu đồ", "Hãy chọn ít nhất một thông số để vẽ.")
             return
-        name = f"{self.serial}_{self.log_type.currentText()}_{'_'.join(self.selected_params())}"
-        path = ask_save_path(self, name, ("png",))
+        path = ask_save_path(self, vm.png_name(self.request()), ("png",))
         if path is None:
             return
         if not self.chart_image().save(str(path), "PNG"):

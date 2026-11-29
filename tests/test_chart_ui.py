@@ -41,7 +41,7 @@ def test_defaults(win):
     assert cp.selected_params() == ["VL1N", "Vdc"]
     assert cp.selected_systems() == ["APU 1", "APU 2", "APU 3", "APU 4"]
     assert len(cp._plots) == 2
-    assert [c[0] for c in cp._curves[0]] == ["APU 1", "APU 2", "APU 3", "APU 4"]
+    assert [c.label for c in cp.panels[0].curves] == ["APU 1", "APU 2", "APU 3", "APU 4"]
 
 
 def test_one_panel_per_parameter_and_max(win):
@@ -58,7 +58,7 @@ def test_one_panel_per_parameter_and_max(win):
 def test_system_toggle_keeps_colors(win):
     cp = win.chart_page
     cp.system_chips["APU 2"].setChecked(False)
-    assert [c[0] for c in cp._curves[0]] == ["APU 1", "APU 3", "APU 4"]
+    assert [c.label for c in cp.panels[0].curves] == ["APU 1", "APU 3", "APU 4"]
     cp.system_chips["APU 2"].setChecked(True)
 
 
@@ -91,7 +91,7 @@ def test_jump_from_event(win):
 def test_skip_night(win):
     cp = win.chart_page
     cp.skip_night.setChecked(True)
-    x = cp._curves[0][0][1]
+    x = cp.panels[0].curves[0].x
     x = x[~pd.isna(x)]
     assert x.max() - x.min() <= 2 * cp.window.span  # 2 ngày × 12 giờ ban ngày, không còn ban đêm
     cp.skip_night.setChecked(False)
@@ -101,7 +101,7 @@ def test_trig_log_drawn_as_steps(win):
     cp = win.chart_page
     cp.log_type.setCurrentText("APU Stat Trig")
     cp.select_params(["OpState"])
-    x = cp._curves[0][0][1]
+    x = cp.panels[0].curves[0].x
     assert (pd.Series(x).diff() == 0).any()  # bậc thang: các cặp x trùng nhau
     cp.log_type.setCurrentText("APU Stat 10s")
     cp.select_params(["VL1N", "Vdc"])
@@ -112,11 +112,11 @@ def test_day_compare(win):
     cp.mode_day.setChecked(True)
     assert len(cp.selected_systems()) == 1
     assert cp.day_base.currentText() == "11/08/2026"
-    labels = [c[0] for c in cp._curves[0]]
+    labels = [c.label for c in cp.panels[0].curves]
     assert labels == ["11/08 (gốc)", "10/08"]
     hidden = [cp.day_refs.item(i).isHidden() for i in range(cp.day_refs.count())]
     assert hidden == [False, True]  # ngày gốc không có trong 'So với ngày'
-    assert cp._curves[0][0][1].max() <= 24
+    assert cp.panels[0].curves[0].x.max() <= 24
     cp.mode_time.setChecked(True)
     for b in cp.system_chips.values():
         b.setChecked(True)
