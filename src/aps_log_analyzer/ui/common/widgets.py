@@ -15,6 +15,33 @@ def icon(name: str) -> QIcon:
     return QIcon(str(ASSETS / f"{name}.svg"))
 
 
+def filter_label(text: str) -> QLabel:
+    """Nhãn nhỏ đứng trước ô lọc (Thiết bị, Log Type, System…)."""
+    lb = QLabel(text)
+    lb.setObjectName("filterLabel")
+    return lb
+
+
+def chip(text: str, kind: str = "", checkable: bool = True, checked: bool = False) -> QPushButton:
+    """Nút bật/tắt dạng viên thuốc; kind = 'error' | 'warning' | 'state' để tô màu theo loại sự kiện."""
+    b = QPushButton(text)
+    b.setObjectName("chip")
+    b.setCheckable(checkable)
+    b.setChecked(checked)
+    b.setCursor(Qt.PointingHandCursor)
+    if kind:
+        b.setProperty("kind", kind)
+    return b
+
+
+def divider() -> QFrame:
+    """Vạch đứng ngăn các nhóm nút."""
+    d = QFrame()
+    d.setFrameShape(QFrame.VLine)
+    d.setObjectName("divider")
+    return d
+
+
 class PageHeader(QWidget):
     def __init__(self, title: str, subtitle: str = "", parent=None):
         super().__init__(parent)

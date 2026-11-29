@@ -1,10 +1,12 @@
-"""Nạp dữ liệu ở luồng nền để giao diện không bị treo."""
+"""Chạy việc nặng ở luồng nền để giao diện không bị treo: nạp dữ liệu, ghi file."""
 
 from __future__ import annotations
 
 import traceback
+from typing import Callable
 
-from PySide6.QtCore import QObject, QThread, Signal
+from PySide6.QtCore import QEventLoop, QObject, Qt, QThread, Signal
+from PySide6.QtWidgets import QApplication, QProgressDialog, QWidget
 
 from aps_log_analyzer.analysis.events import events_for_device
 from aps_log_analyzer.data.filenames import LogFileInfo
@@ -65,3 +67,43 @@ class FuncWorker(QObject):
             self.finished.emit(self.fn(*self.args, **self.kwargs))
         except Exception:
             self.failed.emit(traceback.format_exc())
+
+
+class TaskError(Exception):
+    """Lỗi trong việc chạy ở luồng nền; nội dung là traceback."""
+
+
+def run_busy(parent: QWidget, text: str, fn: Callable, *args, **kwargs):
+    """Chạy fn ở luồng nền, hiện hộp 'Đang lưu…' nếu lâu hơn 0,3 giây. Lỗi trong fn được ném lại ở đây."""
+    dlg = QProgressDialog(text, None, 0, 0, parent)
+    dlg.setWindowTitle("Đang lưu")
+    dlg.setWindowModality(Qt.WindowModal)
+    dlg.setMinimumDuration(300)
+    dlg.setCancelButton(None)
+    out: dict = {}
+    worker = FuncWorker(fn, *args, **kwargs)
+    loop = QEventLoop()
+    worker.finished.connect(lambda r: out.setdefault("result", r))
+    worker.failed.connect(lambda tb: out.setdefault("error", tb))
+    worker.finished.connect(loop.quit)
+    worker.failed.connect(loop.quit)
+    # Giữ worker và luồng tới khi luồng dừng hẳn, rồi mới để Python dọn (tránh xóa khi luồng còn chạy)
+    thread = QThread()
+    worker.moveToThread(thread)
+    thread.started.connect(worker.run)
+    QApplication.setOverrideCursor(Qt.WaitCursor)
+    try:
+        thread.start()
+        loop.exec()
+    finally:
+        thread.quit()
+        thread.wait()
+        QApplication.restoreOverrideCursor()
+        dlg.close()
+    if "error" in out:
+        raise TaskError(out["error"])
+    return out.get("result")
+
+
+class ExportError(Exception):
+    """Lỗi khi xuất; nội dung là traceback từ luồng nền."""

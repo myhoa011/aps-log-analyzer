@@ -165,19 +165,18 @@ def test_png_has_title_and_chart(win, tmp_path):
 
 def test_export_data_and_events_in_background(win, tmp_path):
     from openpyxl import load_workbook
-    from aps_log_analyzer.export.tables import export_table
-    from aps_log_analyzer.ui.common.export_dialogs import run_busy
+    from aps_log_analyzer.ui.common.workers import run_busy
     dp = win.data_page
-    job = dp.export_payload()
-    assert job["sheet"] == "APU Stat 10s - APU 1" and job["name"].startswith("APS-000346_APU Stat 10s_APU 1_")
-    out = run_busy(win, "test", export_table, job["df"], tmp_path / "d.xlsx", job["headers"], job["sheet"], job["info"])
-    ws = load_workbook(out, read_only=True)[job["sheet"]]
+    job = dp.export_job()
+    assert job.sheet == "APU Stat 10s - APU 1" and job.name.startswith("APS-000346_APU Stat 10s_APU 1_")
+    out = run_busy(win, "test", job.write, tmp_path / "d.xlsx")
+    ws = load_workbook(out, read_only=True)[job.sheet]
     assert sum(1 for _ in ws.iter_rows()) - 1 == dp.model.rowCount()  # số dòng khớp với bảng (tiêu chí R8)
     assert next(ws.iter_rows(max_row=1, values_only=True))[:2] == ("Thời điểm", "VL1N (V)")
     ep = win.events_page
     ep.search.setText("Driver L3")
-    job = ep.export_payload()
-    path = run_busy(win, "test", export_table, job["df"], tmp_path / "e.csv", job["headers"])
+    job = ep.export_job()
+    path = run_busy(win, "test", job.write, tmp_path / "e.csv")
     lines = path.read_text(encoding="utf-8-sig").splitlines()
     assert lines[0] == "Thời điểm;System;Loại;Diễn biến;Mã;Mô tả" and len(lines) - 1 == ep.model.rowCount()
     ep.search.setText("")

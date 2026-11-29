@@ -12,15 +12,11 @@ from datetime import datetime
 
 import pandas as pd
 from PySide6.QtCore import QDate, QTime, Signal
-from PySide6.QtWidgets import QComboBox, QDateEdit, QHBoxLayout, QLabel, QLineEdit, QTimeEdit, QWidget
+from PySide6.QtWidgets import QComboBox, QDateEdit, QHBoxLayout, QLineEdit, QTimeEdit, QWidget
+
+from aps_log_analyzer.ui.common.widgets import filter_label
 
 ALL_TIME, CUSTOM = "Toàn bộ", "Tùy chọn"
-
-
-def _label(text: str) -> QLabel:
-    lb = QLabel(text)
-    lb.setObjectName("filterLabel")
-    return lb
 
 
 class TimeRangeFilter(QWidget):
@@ -50,14 +46,14 @@ class TimeRangeFilter(QWidget):
         lay = QHBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(6)
-        lay.addWidget(_label("Thời gian"))
+        lay.addWidget(filter_label("Thời gian"))
         lay.addWidget(self.period)
         lay.addSpacing(8)
-        lay.addWidget(_label("Từ"))
+        lay.addWidget(filter_label("Từ"))
         lay.addWidget(self.from_date)
         lay.addWidget(self.from_time)
         lay.addSpacing(4)
-        lay.addWidget(_label("đến"))
+        lay.addWidget(filter_label("đến"))
         lay.addWidget(self.to_date)
         lay.addWidget(self.to_time)
 

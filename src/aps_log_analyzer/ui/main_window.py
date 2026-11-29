@@ -12,7 +12,6 @@ from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QListWidget, QListWi
                                QPushButton, QStackedWidget, QVBoxLayout, QWidget)
 
 from aps_log_analyzer import __version__
-from aps_log_analyzer.config import param_name
 from aps_log_analyzer.domain.codes import CodeBook
 from aps_log_analyzer.domain.params import ParamBook
 from aps_log_analyzer.ui.common.widgets import PageHeader, icon
@@ -20,7 +19,7 @@ from aps_log_analyzer.ui.common.workers import LoadResult
 from aps_log_analyzer.ui.pages.chart.page import ChartPage
 from aps_log_analyzer.ui.pages.data_page import DataPage
 from aps_log_analyzer.ui.pages.events_page import EventsPage
-from aps_log_analyzer.ui.pages.load_page import LoadPage, data_range
+from aps_log_analyzer.ui.pages.load_page import LoadPage
 from aps_log_analyzer.ui.pages.threshold_dialog import ThresholdDialog
 
 APP_NAME = "APS Log Analyzer"
@@ -155,7 +154,7 @@ class MainWindow(QMainWindow):
         self.data_page.set_store(result.store)
         self.chart_page.set_data(result.store, result.events)
         s = result.store
-        lo, hi = data_range(result)
+        lo, hi = s.time_extent()
         n_events = sum(len(e) for e in result.events.values())
         self.side_serial.setText(", ".join(s.serials()) or "–")
         self.side_range.setText(f"{lo:%d/%m %H:%M} → {hi:%d/%m %H:%M}" if lo is not None else "")
@@ -169,14 +168,6 @@ class MainWindow(QMainWindow):
         self.chart_page.show_event(ts)
 
     def edit_thresholds(self) -> None:
-        log_params: dict[str, list[str]] = {}
-        if self.result:
-            s = self.result.store
-            for serial in s.serials():
-                for lt in s.log_types(serial):
-                    for sy in s.systems(serial, lt):
-                        cols = [param_name(c) for c in s.table(serial, lt, sy).columns if c != "time"]
-                        log_params.setdefault(lt, [])
-                        log_params[lt] = sorted(set(log_params[lt]) | set(cols))
+        log_params = self.result.store.columns_by_log_type() if self.result else {}
         if ThresholdDialog(log_params, self).exec():
             self.chart_page.reload_thresholds()

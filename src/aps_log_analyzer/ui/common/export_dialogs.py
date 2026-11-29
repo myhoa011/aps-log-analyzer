@@ -7,14 +7,14 @@ import os
 import subprocess
 import sys
 from pathlib import Path
-from typing import Callable
 
-from PySide6.QtCore import QEventLoop, QSettings, Qt, QThread, QUrl
+from PySide6.QtCore import QSettings, QUrl
 from PySide6.QtGui import QDesktopServices
-from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox, QProgressDialog, QWidget
+from PySide6.QtWidgets import QFileDialog, QMessageBox, QWidget
 
 from aps_log_analyzer.export.naming import safe_filename
-from aps_log_analyzer.ui.common.workers import FuncWorker
+from aps_log_analyzer.ui.common.workers import TaskError, run_busy
+from aps_log_analyzer.viewmodels.export_job import ExportJob
 
 log = logging.getLogger(__name__)
 
@@ -39,42 +39,6 @@ def ask_save_path(parent: QWidget, default_name: str, kinds: tuple[str, ...] = (
         p = p.with_name(p.name + f".{kind}")
     st.setValue("export_dir", str(p.parent))
     return p
-
-
-def run_busy(parent: QWidget, text: str, fn: Callable, *args, **kwargs):
-    """Chạy fn ở luồng nền, hiện hộp 'Đang lưu…' nếu lâu hơn 0,3 giây. Lỗi trong fn được ném lại ở đây."""
-    dlg = QProgressDialog(text, None, 0, 0, parent)
-    dlg.setWindowTitle("Đang lưu")
-    dlg.setWindowModality(Qt.WindowModal)
-    dlg.setMinimumDuration(300)
-    dlg.setCancelButton(None)
-    out: dict = {}
-    worker = FuncWorker(fn, *args, **kwargs)
-    loop = QEventLoop()
-    worker.finished.connect(lambda r: out.setdefault("result", r))
-    worker.failed.connect(lambda tb: out.setdefault("error", tb))
-    worker.finished.connect(loop.quit)
-    worker.failed.connect(loop.quit)
-    # Giữ worker và luồng tới khi luồng dừng hẳn, rồi mới để Python dọn (tránh xóa khi luồng còn chạy)
-    thread = QThread()
-    worker.moveToThread(thread)
-    thread.started.connect(worker.run)
-    QApplication.setOverrideCursor(Qt.WaitCursor)
-    try:
-        thread.start()
-        loop.exec()
-    finally:
-        thread.quit()
-        thread.wait()
-        QApplication.restoreOverrideCursor()
-        dlg.close()
-    if "error" in out:
-        raise ExportError(out["error"])
-    return out.get("result")
-
-
-class ExportError(Exception):
-    """Lỗi khi xuất; nội dung là traceback từ luồng nền."""
 
 
 def explain_error(parent: QWidget, path: Path, tb: str) -> None:
@@ -116,3 +80,20 @@ def show_saved(parent: QWidget, path: Path, detail: str = "") -> None:
         open_path(path)
     elif box.clickedButton() is btn_folder:
         reveal_in_folder(path)
+
+
+def run_export(parent: QWidget, job: ExportJob, kinds: tuple[str, ...] = ("xlsx", "csv")) -> Path | None:
+    """Toàn bộ luồng xuất một bảng: hỏi chỗ lưu → ghi ở luồng nền → báo kết quả. Trả về đường dẫn nếu đã lưu."""
+    if job.rows == 0:
+        QMessageBox.information(parent, "Không có dữ liệu", "Bảng đang trống, không có gì để xuất.")
+        return None
+    path = ask_save_path(parent, job.name, kinds)
+    if path is None:
+        return None
+    try:
+        run_busy(parent, f"Đang lưu {job.rows:,} {job.noun}…", job.write, path)
+    except TaskError as e:
+        explain_error(parent, path, str(e))
+        return None
+    show_saved(parent, path, f"{job.rows:,} {job.noun}")
+    return path

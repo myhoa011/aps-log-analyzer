@@ -10,47 +10,24 @@ Nút "Xóa bộ lọc" đưa mọi thứ về mặc định.
 from __future__ import annotations
 
 import pandas as pd
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QFrame, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
-                               QMessageBox, QPushButton, QTableView, QVBoxLayout, QWidget)
+                               QPushButton, QTableView, QVBoxLayout, QWidget)
 
 from aps_log_analyzer.analysis import events as E
 from aps_log_analyzer.data.reader import TIME_COL
 from aps_log_analyzer.export.naming import range_tag
-from aps_log_analyzer.export.tables import export_table
-from aps_log_analyzer.ui.common.export_dialogs import ExportError, ask_save_path, explain_error, run_busy, show_saved
+from aps_log_analyzer.ui.common.export_dialogs import run_export
 from aps_log_analyzer.ui.common.table_model import DataFrameModel
 from aps_log_analyzer.ui.common.time_filter import TimeRangeFilter
+from aps_log_analyzer.ui.common.widgets import chip, divider, filter_label
 from aps_log_analyzer.ui.theme.style import EVENT_COLORS
+from aps_log_analyzer.viewmodels.export_job import ExportJob
 
 HEADERS = {TIME_COL: "Thời điểm", "system": "System", "kind": "Loại", "action": "Diễn biến",
            "code": "Mã", "text": "Mô tả"}
 KIND_COLOR = {E.ERROR: EVENT_COLORS["error"], E.WARNING: EVENT_COLORS["warning"], E.STATE: EVENT_COLORS["state"]}
 KIND_KEY = {E.ERROR: "error", E.WARNING: "warning", E.STATE: "state"}
-
-
-def _label(text: str) -> QLabel:
-    lb = QLabel(text)
-    lb.setObjectName("filterLabel")
-    return lb
-
-
-def _chip(text: str, kind: str = "") -> QPushButton:
-    b = QPushButton(text)
-    b.setObjectName("chip")
-    b.setCheckable(True)
-    b.setChecked(True)
-    b.setCursor(Qt.PointingHandCursor)
-    if kind:
-        b.setProperty("kind", kind)
-    return b
-
-
-def _divider() -> QFrame:
-    d = QFrame()
-    d.setFrameShape(QFrame.VLine)
-    d.setObjectName("divider")
-    return d
 
 
 class EventsPage(QWidget):
@@ -63,7 +40,7 @@ class EventsPage(QWidget):
         self._busy = False  # chặn apply lặp khi đang đặt nhiều giá trị cùng lúc
 
         # --- hàng 1: thiết bị, tìm, thời gian, xóa bộ lọc ---
-        self.device_label = _label("Thiết bị")
+        self.device_label = filter_label("Thiết bị")
         self.device = QComboBox()
         self.device.setMinimumWidth(150)
         self.device.currentTextChanged.connect(self._device_changed)
@@ -99,7 +76,7 @@ class EventsPage(QWidget):
         row_time.addStretch()
 
         # --- hàng 2: loại, system, tùy chọn ---
-        self.kind_boxes = {k: _chip(k, KIND_KEY[k]) for k in (E.ERROR, E.WARNING, E.STATE)}
+        self.kind_boxes = {k: chip(k, KIND_KEY[k], checked=True) for k in (E.ERROR, E.WARNING, E.STATE)}
         for b in self.kind_boxes.values():
             b.toggled.connect(self.apply)
         self.sys_row = QHBoxLayout()
@@ -107,13 +84,13 @@ class EventsPage(QWidget):
 
         row2 = QHBoxLayout()
         row2.setSpacing(6)
-        row2.addWidget(_label("Loại"))
+        row2.addWidget(filter_label("Loại"))
         for b in self.kind_boxes.values():
             row2.addWidget(b)
         row2.addSpacing(10)
-        row2.addWidget(_divider())
+        row2.addWidget(divider())
         row2.addSpacing(10)
-        row2.addWidget(_label("System"))
+        row2.addWidget(filter_label("System"))
         row2.addLayout(self.sys_row)
         row2.addStretch()
 
@@ -179,7 +156,7 @@ class EventsPage(QWidget):
         self.time.blockSignals(False)
         if has:
             for s in sorted(ev["system"].unique(), key=lambda x: (x != "APS", x)):
-                b = _chip(s)
+                b = chip(s, checked=True)
                 b.toggled.connect(self.apply)
                 self.sys_row.addWidget(b)
                 self.system_boxes[s] = b
@@ -248,7 +225,7 @@ class EventsPage(QWidget):
         self.count.setText(f"Hiện {len(df):,} / {len(ev):,} sự kiện")
 
     # ---------- xuất file ----------
-    def export_payload(self) -> dict:
+    def export_job(self) -> ExportJob:
         df = self.model.frame
         serial = self.device.currentText()
         lo, hi = self.time.bounds()
@@ -260,26 +237,11 @@ class EventsPage(QWidget):
                 "Tìm": self.search.text().strip() or "(không)",
                 "Ẩn tình trạng đầu file": "Có" if self.only_changes.isChecked() else "Không",
                 "Số sự kiện": f"{len(df):,}"}
-        t = df[TIME_COL] if len(df) else None
-        tag = range_tag(t.min(), t.max()) if t is not None else ""
-        return {"df": df.copy(), "headers": HEADERS, "sheet": "Sự kiện", "info": info,
-                "name": f"{serial}_SuKien_{tag}"}
+        tag = range_tag(df[TIME_COL].min(), df[TIME_COL].max()) if len(df) else ""
+        return ExportJob(df.copy(), HEADERS, "Sự kiện", f"{serial}_SuKien_{tag}", info, noun="sự kiện")
 
     def export_file(self) -> None:
-        if self.model.rowCount() == 0:
-            QMessageBox.information(self, "Không có sự kiện", "Danh sách đang trống, không có gì để xuất.")
-            return
-        job = self.export_payload()
-        path = ask_save_path(self, job["name"], ("xlsx", "csv"))
-        if path is None:
-            return
-        try:
-            run_busy(self, f"Đang lưu {len(job['df']):,} sự kiện…", export_table, job["df"], path,
-                     job["headers"], job["sheet"], job["info"])
-        except ExportError as e:
-            explain_error(self, path, str(e))
-            return
-        show_saved(self, path, f"{len(job['df']):,} sự kiện")
+        run_export(self, self.export_job())
 
     def _activated(self, index) -> None:
         ts = self.model.frame.iloc[index.row()][TIME_COL]

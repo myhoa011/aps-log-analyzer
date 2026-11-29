@@ -83,3 +83,16 @@ def test_load_does_not_touch_source_files(tmp_path):
     DataStore().load(files)
     after = {p.name: (p.stat().st_mtime_ns, p.stat().st_size) for p in tmp_path.iterdir()}
     assert before == after
+
+
+def test_store_time_extent_and_columns(sample_day1, sample_day2):
+    s = DataStore()
+    s.load([sample_day1, sample_day2])
+    lo, hi = s.time_extent()
+    assert lo == pd.Timestamp("2026-08-10 00:00:00") and hi.strftime("%d/%m %H:%M") == "11/08 13:46"
+    lo10, hi10 = s.time_extent("APS-000346", "APU Stat 10s")
+    assert lo10 >= lo and hi10 <= hi
+    assert s.time_extent("không-có") == (None, None)
+    cols = s.columns_by_log_type()
+    assert "VL1N" in cols["APU Stat 10s"] and "time" not in cols["APU Stat 10s"]
+    assert cols["APU Stat 10s"] == sorted(cols["APU Stat 10s"])

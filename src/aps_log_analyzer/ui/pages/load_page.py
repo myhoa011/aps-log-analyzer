@@ -42,14 +42,6 @@ def report_frame(result: LoadResult) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=list(REPORT_HEADERS))
 
 
-def data_range(result: LoadResult) -> tuple[pd.Timestamp | None, pd.Timestamp | None]:
-    """Thời điểm đầu và cuối có dữ liệu, trên mọi bảng đã nạp."""
-    tables = [r.parsed.tables for r in result.store.reports if r.parsed]
-    lo = min((df["time"].iloc[0] for t in tables for df in t.values() if len(df)), default=None)
-    hi = max((df["time"].iloc[-1] for t in tables for df in t.values() if len(df)), default=None)
-    return lo, hi
-
-
 class LoadPage(QWidget):
     loaded = Signal(object)  # LoadResult
 
@@ -295,7 +287,7 @@ class LoadPage(QWidget):
 
     def _fill_cards(self, result: LoadResult) -> None:
         s = result.store
-        lo, hi = data_range(result)
+        lo, hi = s.time_extent()
         self.cards["device"].setText(", ".join(s.serials()) or "–")
         self.cards["range"].setText(f"{lo:%d/%m %H:%M} → {hi:%d/%m %H:%M}" if lo is not None else "–")
         self.cards["read"].setText(f"{s.read_total:,}")

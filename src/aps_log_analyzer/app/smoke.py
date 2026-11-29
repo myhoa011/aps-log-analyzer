@@ -17,7 +17,6 @@ log = logging.getLogger(__name__)
 
 
 def run(app, folder: str, out_dir: str | None = None) -> int:
-    from aps_log_analyzer.export.tables import export_table
     from aps_log_analyzer.ui.main_window import CHART, MainWindow
 
     out = Path(out_dir or tempfile.mkdtemp(prefix="aps_smoke_"))
@@ -41,9 +40,9 @@ def run(app, folder: str, out_dir: str | None = None) -> int:
         lines.append(f"Bảng mã: {len(win.book.tables)} bảng; ngưỡng: {len(win.chart_page.thresholds)}")
         win.go(CHART)
         app.processEvents()
-        job = win.data_page.export_payload()
-        export_table(job["df"], out / "data.xlsx", job["headers"], job["sheet"], job["info"])
-        export_table(job["df"], out / "data.csv", job["headers"])
+        job = win.data_page.export_job()
+        job.write(out / "data.xlsx")
+        job.write(out / "data.csv")
         win.chart_page.chart_image().save(str(out / "chart.png"), "PNG")
         sizes = {p.name: p.stat().st_size for p in out.iterdir() if p.suffix in (".xlsx", ".csv", ".png")}
         lines.append(f"File xuất: {sizes}")

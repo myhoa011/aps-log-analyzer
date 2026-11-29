@@ -29,6 +29,7 @@ from aps_log_analyzer.domain.params import ParamBook
 from aps_log_analyzer.domain.thresholds import Threshold, find_column, load_thresholds
 from aps_log_analyzer.ui.common.export_dialogs import ask_save_path, show_saved
 from aps_log_analyzer.ui.common.time_filter import TimeRangeFilter
+from aps_log_analyzer.ui.common.widgets import chip, filter_label
 from aps_log_analyzer.ui.pages.chart.axes import DayAxis, HourAxis, TimeAxis
 from aps_log_analyzer.ui.theme.style import BORDER, MUTED, NAVY, TEXT
 
@@ -52,20 +53,6 @@ def system_color(system: str, i: int = 0) -> str:
     return SYSTEM_COLOR.get(system, SERIES[i % len(SERIES)])
 
 
-def _label(text: str) -> QLabel:
-    lb = QLabel(text)
-    lb.setObjectName("filterLabel")
-    return lb
-
-
-def _chip(text: str, checkable: bool = True) -> QPushButton:
-    b = QPushButton(text)
-    b.setObjectName("chip")
-    b.setCheckable(checkable)
-    b.setCursor(Qt.PointingHandCursor)
-    return b
-
-
 class ChartPage(QWidget):
     open_thresholds = Signal()
 
@@ -87,8 +74,8 @@ class ChartPage(QWidget):
         self._busy = False
 
         # ---------- bảng điều khiển bên trái ----------
-        self.mode_time = _chip("Theo thời gian")
-        self.mode_day = _chip("So sánh ngày")
+        self.mode_time = chip("Theo thời gian")
+        self.mode_day = chip("So sánh ngày")
         self.mode_group = QButtonGroup(self)
         self.mode_group.setExclusive(True)
         self.mode_group.addButton(self.mode_time, TIME_MODE)
@@ -147,9 +134,9 @@ class ChartPage(QWidget):
         modes.addStretch()
         sl.addLayout(modes)
         sl.addSpacing(4)
-        sl.addWidget(_label("Log Type"))
+        sl.addWidget(filter_label("Log Type"))
         sl.addWidget(self.log_type)
-        sl.addWidget(_label("System"))
+        sl.addWidget(filter_label("System"))
         sys_wrap = QWidget()
         sys_wrap.setLayout(self.sys_box)
         self.sys_box.setContentsMargins(0, 0, 0, 0)
@@ -158,13 +145,13 @@ class ChartPage(QWidget):
         dl = QVBoxLayout(self.day_widgets)
         dl.setContentsMargins(0, 0, 0, 0)
         dl.setSpacing(6)
-        dl.addWidget(_label("Ngày gốc"))
+        dl.addWidget(filter_label("Ngày gốc"))
         dl.addWidget(self.day_base)
-        dl.addWidget(_label("So với ngày"))
+        dl.addWidget(filter_label("So với ngày"))
         dl.addWidget(self.day_refs)
         self.day_widgets.setVisible(False)
         sl.addWidget(self.day_widgets)
-        sl.addWidget(_label(f"Thông số (tối đa {MAX_PANELS})"))
+        sl.addWidget(filter_label(f"Thông số (tối đa {MAX_PANELS})"))
         sl.addWidget(self.param_search)
         sl.addWidget(self.param_list, 1)
         sl.addWidget(self.param_hint)
@@ -261,7 +248,7 @@ class ChartPage(QWidget):
         self.system_chips = {}
         systems = self.store.systems(self.serial, log_type)
         for i, s in enumerate(systems):
-            b = _chip(s)
+            b = chip(s)
             b.setChecked(not prev_systems or s in prev_systems)
             b.setStyleSheet(f"QPushButton#chip:checked {{ border-color: {system_color(s, i)}; "
                             f"border-width: 2px; color: {TEXT}; }}")
@@ -334,12 +321,7 @@ class ChartPage(QWidget):
         self.redraw()
 
     def _set_extent(self) -> None:
-        lo = hi = None
-        for s in self.store.systems(self.serial, self.log_type.currentText()) if self.store else []:
-            t = self.store.table(self.serial, self.log_type.currentText(), s)[TIME_COL]
-            if len(t):
-                lo = t.iloc[0] if lo is None else min(lo, t.iloc[0])
-                hi = t.iloc[-1] if hi is None else max(hi, t.iloc[-1])
+        lo, hi = self.store.time_extent(self.serial, self.log_type.currentText()) if self.store else (None, None)
         self.time.blockSignals(True)
         self.time.set_extent(lo, hi)
         self.time.blockSignals(False)
@@ -493,10 +475,8 @@ class ChartPage(QWidget):
         log_type = self.log_type.currentText()
         end = None
         if C.is_trig(log_type):  # bậc thang kéo tới cuối dữ liệu của thiết bị
-            ends = [self.store.table(self.serial, lt, s)[TIME_COL].iloc[-1]
-                    for lt in self.store.log_types(self.serial) for s in self.store.systems(self.serial, lt)
-                    if len(self.store.table(self.serial, lt, s))]
-            end = C.to_seconds(np.array([max(ends).to_datetime64()]))[0] if ends else None
+            _, last = self.store.time_extent(self.serial)
+            end = C.to_seconds(np.array([last.to_datetime64()]))[0] if last is not None else None
         for row, col in enumerate(cols):
             p = self._new_plot(row, self._axis(row == len(cols) - 1), row == len(cols) - 1)
             curves = []

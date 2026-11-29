@@ -11,6 +11,7 @@ from typing import Callable, Iterable
 
 import pandas as pd
 
+from aps_log_analyzer.config import param_name
 from aps_log_analyzer.data.filenames import LogFileInfo, parse_log_filename
 from aps_log_analyzer.data.reader import TIME_COL, ParsedLog, read_log
 
@@ -77,6 +78,26 @@ class DataStore:
             df.attrs.update(serial=serial, log_type=log_type, system=system)
             self._cache[key] = df
         return self._cache[key]
+
+    def time_extent(self, serial: str | None = None,
+                    log_type: str | None = None) -> tuple[pd.Timestamp | None, pd.Timestamp | None]:
+        """Thời điểm đầu và cuối có dữ liệu; lọc theo thiết bị và Log Type nếu có."""
+        lo = hi = None
+        for s, lt, sy in self._parts:
+            if (serial is None or s == serial) and (log_type is None or lt == log_type):
+                t = self.table(s, lt, sy)[TIME_COL]
+                if len(t):
+                    lo = t.iloc[0] if lo is None else min(lo, t.iloc[0])
+                    hi = t.iloc[-1] if hi is None else max(hi, t.iloc[-1])
+        return lo, hi
+
+    def columns_by_log_type(self, serial: str | None = None) -> dict[str, list[str]]:
+        """Tên thông số (bỏ đơn vị) có trong từng Log Type, gộp mọi System."""
+        out: dict[str, set[str]] = defaultdict(set)
+        for s, lt, sy in self._parts:
+            if serial is None or s == serial:
+                out[lt] |= {param_name(c) for c in self.table(s, lt, sy).columns if c != TIME_COL}
+        return {lt: sorted(cols) for lt, cols in sorted(out.items())}
 
     # ---- thống kê ----
     @property
