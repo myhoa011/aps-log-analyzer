@@ -4,7 +4,7 @@ import logging
 import sys
 import threading
 
-from aps_log_analyzer import applog
+from aps_log_analyzer.app import applog
 
 
 def test_log_goes_to_localappdata(tmp_path, monkeypatch):

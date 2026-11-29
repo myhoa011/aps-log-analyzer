@@ -1,7 +1,8 @@
 import numpy as np
 import pandas as pd
 
-from aps_log_analyzer import chart_data as C
+from aps_log_analyzer.analysis import series as C
+from aps_log_analyzer.analysis.day_window import DayWindow
 
 
 def test_to_seconds_roundtrip():
@@ -44,7 +45,7 @@ def test_series_xy_trig_vs_periodic():
 
 
 def test_day_window_compress():
-    w = C.DayWindow(6, 18)
+    w = DayWindow(6, 18)
     base = pd.Timestamp("2026-08-10").value / 1e9
     hours = np.array([2, 6, 12, 18, 23, 24 + 7, 24 + 17])  # giờ tính từ 00:00 ngày 10/08
     x = base + hours * 3600.0

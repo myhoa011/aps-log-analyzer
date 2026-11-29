@@ -1,9 +1,9 @@
 """Script dòng lệnh để kiểm tra lớp dữ liệu trước khi có giao diện.
 
-    python -m aps_log_analyzer.cli summary samples
-    python -m aps_log_analyzer.cli events samples --serial APS-000346 --from 2026-08-11 --to 2026-08-11
-    python -m aps_log_analyzer.cli events samples --start "2026-08-11 13:29" --end "2026-08-11 13:31"
-    python -m aps_log_analyzer.cli thresholds samples
+    python -m aps_log_analyzer.app.cli summary samples
+    python -m aps_log_analyzer.app.cli events samples --serial APS-000346 --from 2026-08-11 --to 2026-08-11
+    python -m aps_log_analyzer.app.cli events samples --start "2026-08-11 13:29" --end "2026-08-11 13:31"
+    python -m aps_log_analyzer.app.cli thresholds samples
 """
 
 from __future__ import annotations
@@ -15,11 +15,12 @@ from datetime import date
 
 import pandas as pd
 
-from aps_log_analyzer.codes import CodeBook
-from aps_log_analyzer.events import events_for_device
-from aps_log_analyzer.io.filenames import devices, scan_folder, select
-from aps_log_analyzer.model.store import DataStore
-from aps_log_analyzer.thresholds import load_thresholds, violations
+from aps_log_analyzer.analysis.events import events_for_device
+from aps_log_analyzer.analysis.violations import violations
+from aps_log_analyzer.data.filenames import devices, scan_folder, select
+from aps_log_analyzer.data.store import DataStore
+from aps_log_analyzer.domain.codes import CodeBook
+from aps_log_analyzer.domain.thresholds import load_thresholds
 
 
 def _load(args) -> tuple[DataStore, str]:
@@ -95,7 +96,7 @@ def cmd_thresholds(args) -> None:
 def main(argv: list[str] | None = None) -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8")
-    ap = argparse.ArgumentParser(prog="aps_log_analyzer.cli", description=__doc__,
+    ap = argparse.ArgumentParser(prog="aps_log_analyzer.app.cli", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name, fn in (("summary", cmd_summary), ("events", cmd_events), ("thresholds", cmd_thresholds)):

@@ -7,7 +7,8 @@ import pandas as pd
 import pytest
 from openpyxl import load_workbook
 
-from aps_log_analyzer.export import (export_csv, export_table, export_xlsx, safe_filename, sheet_title)
+from aps_log_analyzer.export.naming import range_tag, safe_filename, sheet_title
+from aps_log_analyzer.export.tables import export_csv, export_table, export_xlsx
 
 
 @pytest.fixture

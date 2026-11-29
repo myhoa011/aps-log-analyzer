@@ -3,8 +3,8 @@ import math
 import pandas as pd
 import pytest
 
-from aps_log_analyzer.io import reader as R
-from aps_log_analyzer.io.reader import read_log
+from aps_log_analyzer.data import reader as R
+from aps_log_analyzer.data.reader import read_log
 
 # Số dòng đã kiểm chứng độc lập trên 2 file mẫu (SPEC R1, R2)
 DAY1 = {

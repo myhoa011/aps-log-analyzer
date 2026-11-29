@@ -12,9 +12,9 @@ from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QListWidget, QListWi
                                QPushButton, QStackedWidget, QVBoxLayout, QWidget)
 
 from aps_log_analyzer import __version__
-from aps_log_analyzer.codes import CodeBook
-from aps_log_analyzer.params import ParamBook
 from aps_log_analyzer.config import param_name
+from aps_log_analyzer.domain.codes import CodeBook
+from aps_log_analyzer.domain.params import ParamBook
 from aps_log_analyzer.ui.chart_page import ChartPage
 from aps_log_analyzer.ui.data_page import DataPage
 from aps_log_analyzer.ui.events_page import EventsPage

@@ -18,13 +18,15 @@ from PySide6.QtGui import QColor, QFont, QImage, QPainter
 from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
                                QListWidget, QListWidgetItem, QMessageBox, QPushButton, QScrollArea, QVBoxLayout, QWidget)
 
-from aps_log_analyzer import chart_data as C
-from aps_log_analyzer import events as E
+from aps_log_analyzer.analysis import series as C
+from aps_log_analyzer.analysis import events as E
+from aps_log_analyzer.analysis.day_window import DayWindow
+from aps_log_analyzer.analysis.violations import violations
 from aps_log_analyzer.config import param_name
-from aps_log_analyzer.io.reader import TIME_COL
-from aps_log_analyzer.model.store import DataStore
-from aps_log_analyzer.params import ParamBook
-from aps_log_analyzer.thresholds import Threshold, find_column, load_thresholds, violations
+from aps_log_analyzer.data.reader import TIME_COL
+from aps_log_analyzer.data.store import DataStore
+from aps_log_analyzer.domain.params import ParamBook
+from aps_log_analyzer.domain.thresholds import Threshold, find_column, load_thresholds
 from aps_log_analyzer.ui.export_ui import ask_save_path, show_saved
 from aps_log_analyzer.ui.style import BORDER, MUTED, NAVY, TEXT
 from aps_log_analyzer.ui.time_filter import TimeRangeFilter
@@ -67,7 +69,7 @@ def _chip(text: str, checkable: bool = True) -> QPushButton:
 class DayAxis(pg.AxisItem):
     """Trục cho chế độ 'bỏ ban đêm': giá trị là giây trên trục nén, nhãn là giờ thật."""
 
-    def __init__(self, window: C.DayWindow, **kw):
+    def __init__(self, window: DayWindow, **kw):
         super().__init__("bottom", **kw)
         self.window = window
 
@@ -128,7 +130,7 @@ class ChartPage(QWidget):
         self.serial = ""
         self.thresholds: list[Threshold] = load_thresholds()
         self.system_chips: dict[str, QPushButton] = {}
-        self.window = C.DayWindow(6, 18)
+        self.window = DayWindow(6, 18)
         self.focus_time: pd.Timestamp | None = None
         self._curves: list[list[tuple[str, np.ndarray, np.ndarray]]] = []  # theo khung: (tên, x, y)
         self._plots: list[pg.PlotItem] = []

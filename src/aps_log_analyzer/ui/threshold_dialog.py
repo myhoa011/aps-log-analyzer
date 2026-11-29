@@ -5,7 +5,7 @@ from __future__ import annotations
 from PySide6.QtWidgets import (QComboBox, QDialog, QDoubleSpinBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
                                QMessageBox, QPushButton, QTableWidget, QVBoxLayout)
 
-from aps_log_analyzer.thresholds import Threshold, load_thresholds, save_thresholds
+from aps_log_analyzer.domain.thresholds import Threshold, load_thresholds, save_thresholds
 
 COLUMNS = ["Log Type", "Thông số", "Điều kiện", "Giá trị", "Kéo dài tối thiểu (s)", "Nguồn của ngưỡng"]
 ANY_LOG = "(mọi Log Type)"

@@ -13,7 +13,7 @@ from PySide6.QtCore import QEventLoop, QSettings, Qt, QThread, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox, QProgressDialog, QWidget
 
-from aps_log_analyzer.export import safe_filename
+from aps_log_analyzer.export.naming import safe_filename
 from aps_log_analyzer.ui.worker import FuncWorker
 
 log = logging.getLogger(__name__)
@@ -116,10 +116,3 @@ def show_saved(parent: QWidget, path: Path, detail: str = "") -> None:
         open_path(path)
     elif box.clickedButton() is btn_folder:
         reveal_in_folder(path)
-
-
-def range_tag(lo, hi) -> str:
-    """Phần thời gian trong tên file, vd 20260811-1327_20260811-1332."""
-    if lo is None or hi is None:
-        return ""
-    return f"{lo:%Y%m%d-%H%M}_{hi:%Y%m%d-%H%M}"

@@ -15,9 +15,9 @@ import re
 
 import pandas as pd
 
-from aps_log_analyzer.codes import CodeBook, table_for
 from aps_log_analyzer.config import param_name
-from aps_log_analyzer.io.reader import TIME_COL
+from aps_log_analyzer.data.reader import TIME_COL
+from aps_log_analyzer.domain.codes import CodeBook, table_for
 
 STATE, ERROR, WARNING = "Trạng thái", "Lỗi", "Cảnh báo"
 APPEAR, CLEAR, CHANGE, INITIAL, PRESENT = "Xuất hiện", "Hết", "Đổi", "Ban đầu", "Đang có"

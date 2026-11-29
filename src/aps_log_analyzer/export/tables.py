@@ -9,30 +9,17 @@
 from __future__ import annotations
 
 import math
-import re
 from datetime import datetime
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
+from aps_log_analyzer.export.naming import sheet_title
+
 EXCEL_MAX_ROWS = 1_048_576
 CSV_SEP = ";"  # giống file log gốc; dấu thập phân là dấu chấm
 TIME_FMT_EXCEL = "dd/mm/yyyy hh:mm:ss.000"
-_BAD_SHEET_CHARS = re.compile(r"[\[\]:*?/\\]")
-_BAD_FILE_CHARS = re.compile(r'[<>:"/\\|?*]+')
-
-
-def safe_filename(text: str) -> str:
-    """Bỏ ký tự Windows không cho dùng trong tên file."""
-    return _BAD_FILE_CHARS.sub("-", text).strip(" .-") or "export"
-
-
-def sheet_title(text: str, part: int = 1) -> str:
-    """Tên sheet hợp lệ (tối đa 31 ký tự); phần thứ 2 trở đi thêm ' (2)', ' (3)'…"""
-    suffix = f" ({part})" if part > 1 else ""
-    base = _BAD_SHEET_CHARS.sub("-", text).strip() or "Sheet"
-    return base[: 31 - len(suffix)] + suffix
 
 
 def _number_text(v: float) -> str:

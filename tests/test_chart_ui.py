@@ -11,7 +11,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtCore import QPointF, Qt  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from aps_log_analyzer import thresholds as T  # noqa: E402
+from aps_log_analyzer.domain import thresholds as T  # noqa: E402
 from aps_log_analyzer.ui.main_window import CHART, EVENTS, MainWindow  # noqa: E402
 
 SAMPLES = os.path.join(os.path.dirname(__file__), "..", "samples")
@@ -165,7 +165,7 @@ def test_png_has_title_and_chart(win, tmp_path):
 
 def test_export_data_and_events_in_background(win, tmp_path):
     from openpyxl import load_workbook
-    from aps_log_analyzer.export import export_table
+    from aps_log_analyzer.export.tables import export_table
     from aps_log_analyzer.ui.export_ui import run_busy
     dp = win.data_page
     job = dp.export_payload()

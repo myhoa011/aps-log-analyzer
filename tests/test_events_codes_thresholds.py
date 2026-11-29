@@ -2,11 +2,12 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from aps_log_analyzer import events as E
-from aps_log_analyzer.codes import CodeBook, table_for
-from aps_log_analyzer.events import events_for_device, events_from_trig
-from aps_log_analyzer.model.store import DataStore
-from aps_log_analyzer.thresholds import Threshold, load_thresholds, violations
+from aps_log_analyzer.analysis import events as E
+from aps_log_analyzer.analysis.events import events_for_device, events_from_trig
+from aps_log_analyzer.analysis.violations import violations
+from aps_log_analyzer.data.store import DataStore
+from aps_log_analyzer.domain.codes import CodeBook, table_for
+from aps_log_analyzer.domain.thresholds import Threshold, load_thresholds
 
 SERIAL = "APS-000346"
 

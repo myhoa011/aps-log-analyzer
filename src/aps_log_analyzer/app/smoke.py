@@ -17,7 +17,7 @@ log = logging.getLogger(__name__)
 
 
 def run(app, folder: str, out_dir: str | None = None) -> int:
-    from aps_log_analyzer.export import export_table
+    from aps_log_analyzer.export.tables import export_table
     from aps_log_analyzer.ui.main_window import CHART, MainWindow
 
     out = Path(out_dir or tempfile.mkdtemp(prefix="aps_smoke_"))

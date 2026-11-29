@@ -2,8 +2,8 @@ from datetime import date, datetime
 
 import pandas as pd
 
-from aps_log_analyzer.io.filenames import devices, parse_log_filename, scan_folder, select
-from aps_log_analyzer.model.store import UNKNOWN_SERIAL, DataStore
+from aps_log_analyzer.data.filenames import devices, parse_log_filename, scan_folder, select
+from aps_log_analyzer.data.store import UNKNOWN_SERIAL, DataStore
 
 
 def test_parse_filename():

@@ -6,10 +6,10 @@ import traceback
 
 from PySide6.QtCore import QObject, QThread, Signal
 
-from aps_log_analyzer.codes import CodeBook
-from aps_log_analyzer.events import events_for_device
-from aps_log_analyzer.io.filenames import LogFileInfo
-from aps_log_analyzer.model.store import DataStore
+from aps_log_analyzer.analysis.events import events_for_device
+from aps_log_analyzer.data.filenames import LogFileInfo
+from aps_log_analyzer.data.store import DataStore
+from aps_log_analyzer.domain.codes import CodeBook
 
 
 class LoadResult:

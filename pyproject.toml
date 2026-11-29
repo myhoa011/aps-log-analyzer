@@ -23,7 +23,7 @@ dev = [
 ]
 
 [project.scripts]
-aps-log-analyzer = "aps_log_analyzer.__main__:main"
+aps-log-analyzer = "aps_log_analyzer.app.main:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

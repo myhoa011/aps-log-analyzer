@@ -10,7 +10,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtCore import Qt  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from aps_log_analyzer import events as E  # noqa: E402
+from aps_log_analyzer.analysis import events as E  # noqa: E402
 from aps_log_analyzer.ui.main_window import MainWindow  # noqa: E402
 from aps_log_analyzer.ui.table_model import format_number  # noqa: E402
 
