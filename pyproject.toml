@@ -29,7 +29,7 @@ aps-log-analyzer = "aps_log_analyzer.app.main:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-"aps_log_analyzer.ui" = ["assets/*.svg"]
+"aps_log_analyzer.ui.theme" = ["assets/*.svg"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

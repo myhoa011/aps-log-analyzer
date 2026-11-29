@@ -14,7 +14,7 @@ from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox, QProgressDialog, QWidget
 
 from aps_log_analyzer.export.naming import safe_filename
-from aps_log_analyzer.ui.worker import FuncWorker
+from aps_log_analyzer.ui.common.workers import FuncWorker
 
 log = logging.getLogger(__name__)
 

@@ -8,7 +8,7 @@ from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
-from aps_log_analyzer.ui.style import ASSETS
+from aps_log_analyzer.ui.theme.style import ASSETS
 
 
 def icon(name: str) -> QIcon:

@@ -11,8 +11,8 @@ from PySide6.QtCore import Qt  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from aps_log_analyzer.analysis import events as E  # noqa: E402
+from aps_log_analyzer.ui.common.table_model import format_number  # noqa: E402
 from aps_log_analyzer.ui.main_window import MainWindow  # noqa: E402
-from aps_log_analyzer.ui.table_model import format_number  # noqa: E402
 
 SAMPLES = os.path.join(os.path.dirname(__file__), "..", "samples")
 
@@ -180,5 +180,5 @@ def test_data_page_time_filter(loaded):
 
 def test_format_times_empty():
     import numpy as np
-    from aps_log_analyzer.ui.table_model import format_times
+    from aps_log_analyzer.ui.common.table_model import format_times
     assert len(format_times(np.array([], dtype="datetime64[ms]"))) == 0

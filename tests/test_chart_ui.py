@@ -142,7 +142,7 @@ def test_save_thresholds_roundtrip(tmp_path, monkeypatch):
 
 
 def test_threshold_dialog_reads_rows():
-    from aps_log_analyzer.ui.threshold_dialog import ThresholdDialog
+    from aps_log_analyzer.ui.pages.threshold_dialog import ThresholdDialog
     QApplication.instance() or QApplication([])
     d = ThresholdDialog({"APU Stat 10s": ["VL1N", "Vdc"]})
     n = d.table.rowCount()
@@ -166,7 +166,7 @@ def test_png_has_title_and_chart(win, tmp_path):
 def test_export_data_and_events_in_background(win, tmp_path):
     from openpyxl import load_workbook
     from aps_log_analyzer.export.tables import export_table
-    from aps_log_analyzer.ui.export_ui import run_busy
+    from aps_log_analyzer.ui.common.export_dialogs import run_busy
     dp = win.data_page
     job = dp.export_payload()
     assert job["sheet"] == "APU Stat 10s - APU 1" and job["name"].startswith("APS-000346_APU Stat 10s_APU 1_")

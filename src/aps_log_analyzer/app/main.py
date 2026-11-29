@@ -16,7 +16,7 @@ def main() -> None:
 
     from aps_log_analyzer.app.applog import install_qt_logging, setup_logging
     from aps_log_analyzer.ui.main_window import APP_NAME, MainWindow
-    from aps_log_analyzer.ui.style import ASSETS, apply_style
+    from aps_log_analyzer.ui.theme.style import ASSETS, apply_style
 
     setup_logging()
     install_qt_logging()

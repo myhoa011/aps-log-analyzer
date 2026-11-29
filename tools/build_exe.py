@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src"
-ASSETS = SRC / "aps_log_analyzer" / "ui" / "assets"
+ASSETS = SRC / "aps_log_analyzer" / "ui" / "theme" / "assets"
 BUILD = ROOT / "build"
 DIST = ROOT / "dist"
 NAME = "APSLogAnalyzer"
@@ -52,7 +52,7 @@ def pyinstaller(ico: Path) -> Path:
 
     args = [str(SRC / "aps_log_analyzer" / "__main__.py"), "--name", NAME, "--onedir", "--windowed",
             "--noconfirm", "--clean", "--paths", str(SRC), "--icon", str(ico),
-            "--add-data", f"{ASSETS}{os.pathsep}aps_log_analyzer/ui/assets",
+            "--add-data", f"{ASSETS}{os.pathsep}aps_log_analyzer/ui/theme/assets",
             "--distpath", str(DIST), "--workpath", str(BUILD / "pyinstaller"), "--specpath", str(BUILD)]
     for m in EXCLUDES:
         args += ["--exclude-module", m]

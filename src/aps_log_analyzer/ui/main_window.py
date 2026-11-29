@@ -15,13 +15,13 @@ from aps_log_analyzer import __version__
 from aps_log_analyzer.config import param_name
 from aps_log_analyzer.domain.codes import CodeBook
 from aps_log_analyzer.domain.params import ParamBook
-from aps_log_analyzer.ui.chart_page import ChartPage
-from aps_log_analyzer.ui.data_page import DataPage
-from aps_log_analyzer.ui.events_page import EventsPage
-from aps_log_analyzer.ui.load_page import LoadPage, data_range
-from aps_log_analyzer.ui.threshold_dialog import ThresholdDialog
-from aps_log_analyzer.ui.widgets import PageHeader, icon
-from aps_log_analyzer.ui.worker import LoadResult
+from aps_log_analyzer.ui.common.widgets import PageHeader, icon
+from aps_log_analyzer.ui.common.workers import LoadResult
+from aps_log_analyzer.ui.pages.chart.page import ChartPage
+from aps_log_analyzer.ui.pages.data_page import DataPage
+from aps_log_analyzer.ui.pages.events_page import EventsPage
+from aps_log_analyzer.ui.pages.load_page import LoadPage, data_range
+from aps_log_analyzer.ui.pages.threshold_dialog import ThresholdDialog
 
 APP_NAME = "APS Log Analyzer"
 LOAD, EVENTS, CHART, DATA = range(4)
