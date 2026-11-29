@@ -69,3 +69,17 @@ def test_store_unknown_serial(tmp_path, sample_day1):
     s = DataStore()
     s.load([other])
     assert s.serials() == [UNKNOWN_SERIAL]
+
+
+def test_load_does_not_touch_source_files(tmp_path):
+    """SPEC R1: app chỉ đọc, nội dung và thời gian sửa của file nguồn giữ nguyên sau khi nạp."""
+    import os
+    import shutil
+    src = os.path.join(os.path.dirname(__file__), "..", "samples")
+    for f in os.listdir(src):
+        shutil.copy2(os.path.join(src, f), tmp_path / f)
+    before = {p.name: (p.stat().st_mtime_ns, p.stat().st_size) for p in tmp_path.iterdir()}
+    files, _ = scan_folder(tmp_path)
+    DataStore().load(files)
+    after = {p.name: (p.stat().st_mtime_ns, p.stat().st_size) for p in tmp_path.iterdir()}
+    assert before == after

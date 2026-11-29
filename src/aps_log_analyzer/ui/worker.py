@@ -39,7 +39,7 @@ class LoadWorker(QObject):
             self.failed.emit(traceback.format_exc())
 
 
-def start_in_thread(worker: LoadWorker, parent: QObject) -> QThread:
+def start_in_thread(worker: QObject, parent: QObject) -> QThread:
     thread = QThread(parent)
     worker.moveToThread(thread)
     thread.started.connect(worker.run)
@@ -49,3 +49,19 @@ def start_in_thread(worker: LoadWorker, parent: QObject) -> QThread:
     thread.finished.connect(thread.deleteLater)
     thread.start()
     return thread
+
+
+class FuncWorker(QObject):
+    """Chạy một hàm bất kỳ ở luồng nền (dùng cho xuất file)."""
+    finished = Signal(object)
+    failed = Signal(str)
+
+    def __init__(self, fn, *args, **kwargs):
+        super().__init__()
+        self.fn, self.args, self.kwargs = fn, args, kwargs
+
+    def run(self) -> None:
+        try:
+            self.finished.emit(self.fn(*self.args, **self.kwargs))
+        except Exception:
+            self.failed.emit(traceback.format_exc())

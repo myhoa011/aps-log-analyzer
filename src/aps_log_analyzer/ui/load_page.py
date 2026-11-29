@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+import time
 from datetime import date
 from pathlib import Path
 
@@ -17,6 +19,7 @@ from aps_log_analyzer.ui.table_model import DataFrameModel
 from aps_log_analyzer.ui.widgets import EmptyState, icon, make_card
 from aps_log_analyzer.ui.worker import LoadResult, LoadWorker, start_in_thread
 
+log = logging.getLogger(__name__)
 FILES_TIP = "Dùng khi tên file không đúng mẫu SốSerial_YYYYMMDD_hhmmss.csv"
 REPORT_HEADERS = {"file": "File", "serial": "Thiết bị", "encoding": "Encoding", "data_lines": "Dòng dữ liệu",
                   "read": "Đọc được", "rejected": "Bị loại", "details": "Chi tiết"}
@@ -252,6 +255,8 @@ class LoadPage(QWidget):
         self.progress.setValue(0)
         self.progress.setVisible(True)
         self.status.setText("Đang nạp…")
+        log.info("Bắt đầu nạp %d file: %s", len(files), ", ".join(f.path.name for f in files))
+        self._t0 = time.perf_counter()
         self._worker = LoadWorker(files, self.book)
         self._worker.progress.connect(self._on_progress)
         self._worker.finished.connect(self._on_finished)
@@ -270,6 +275,15 @@ class LoadPage(QWidget):
         self.report_view.resizeColumnsToContents()
         self.report_view.horizontalHeader().setSectionResizeMode(len(REPORT_HEADERS) - 1, QHeaderView.Stretch)
         failed = sum(r.parsed is None for r in s.reports)
+        log.info("Nạp xong %d file trong %.1f s: đọc %d dòng, loại %d / %d dòng, %d file lỗi",
+                 len(s.reports), time.perf_counter() - self._t0, s.read_total, s.rejected_total,
+                 s.data_lines, failed)
+        for r in s.reports:
+            if r.parsed is None:
+                log.warning("Không đọc được %s: %s", r.info.path, r.error)
+            elif r.parsed.rejected:
+                log.warning("%s: loại %d dòng %s", r.info.path.name, len(r.parsed.rejected),
+                            dict(r.parsed.rejected_by_reason()))
         msg = (f"Đã nạp {len(s.reports)} file: đọc được {s.read_total:,} dòng, bị loại {s.rejected_total:,} dòng"
                f" trên tổng {s.data_lines:,} dòng dữ liệu.")
         if failed:
@@ -292,6 +306,7 @@ class LoadPage(QWidget):
         self.cards["events"].setText(f"{sum(len(e) for e in result.events.values()):,}")
 
     def _on_failed(self, tb: str) -> None:
+        log.error("Nạp dữ liệu bị lỗi\n%s", tb)
         self.progress.setVisible(False)
         self.btn_load.setEnabled(True)
         self.status.setText("Nạp dữ liệu bị lỗi.")

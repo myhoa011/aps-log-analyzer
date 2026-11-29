@@ -150,3 +150,34 @@ def test_threshold_dialog_reads_rows():
     got = d.thresholds()
     assert len(got) == n + 1
     assert got[-1] == T.Threshold("Vdc", ">", 1300, 5, "APU Stat 10s", "thử")
+
+
+def test_png_has_title_and_chart(win, tmp_path):
+    cp = win.chart_page
+    cp.time.reset()
+    img = cp.chart_image()
+    assert "APS-000346" in cp.chart_title() and "APU Stat 10s" in cp.chart_title()
+    shot = cp.canvas.grab().toImage()
+    assert img.width() == shot.width() and img.height() > shot.height()
+    assert img.save(str(tmp_path / "c.png"), "PNG")
+    assert (tmp_path / "c.png").stat().st_size > 10_000
+
+
+def test_export_data_and_events_in_background(win, tmp_path):
+    from openpyxl import load_workbook
+    from aps_log_analyzer.export import export_table
+    from aps_log_analyzer.ui.export_ui import run_busy
+    dp = win.data_page
+    job = dp.export_payload()
+    assert job["sheet"] == "APU Stat 10s - APU 1" and job["name"].startswith("APS-000346_APU Stat 10s_APU 1_")
+    out = run_busy(win, "test", export_table, job["df"], tmp_path / "d.xlsx", job["headers"], job["sheet"], job["info"])
+    ws = load_workbook(out, read_only=True)[job["sheet"]]
+    assert sum(1 for _ in ws.iter_rows()) - 1 == dp.model.rowCount()  # số dòng khớp với bảng (tiêu chí R8)
+    assert next(ws.iter_rows(max_row=1, values_only=True))[:2] == ("Thời điểm", "VL1N (V)")
+    ep = win.events_page
+    ep.search.setText("Driver L3")
+    job = ep.export_payload()
+    path = run_busy(win, "test", export_table, job["df"], tmp_path / "e.csv", job["headers"])
+    lines = path.read_text(encoding="utf-8-sig").splitlines()
+    assert lines[0] == "Thời điểm;System;Loại;Diễn biến;Mã;Mô tả" and len(lines) - 1 == ep.model.rowCount()
+    ep.search.setText("")

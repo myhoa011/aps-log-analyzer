@@ -6,11 +6,14 @@ Khoảng thời gian được giữ nguyên khi đổi Log Type / System, để 
 from __future__ import annotations
 
 import pandas as pd
-from PySide6.QtWidgets import QComboBox, QFrame, QHBoxLayout, QLabel, QPushButton, QTableView, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (QComboBox, QFrame, QHBoxLayout, QLabel, QMessageBox, QPushButton, QTableView,
+                               QVBoxLayout, QWidget)
 
+from aps_log_analyzer.export import export_table
 from aps_log_analyzer.io.reader import TIME_COL
 from aps_log_analyzer.model.store import DataStore
 from aps_log_analyzer.params import ParamBook
+from aps_log_analyzer.ui.export_ui import ExportError, ask_save_path, explain_error, range_tag, run_busy, show_saved
 from aps_log_analyzer.ui.table_model import DataFrameModel
 from aps_log_analyzer.ui.time_filter import TimeRangeFilter
 
@@ -44,6 +47,9 @@ class DataPage(QWidget):
         self.btn_reset = QPushButton("Xóa bộ lọc")
         self.btn_reset.setToolTip("Hiện toàn bộ thời gian")
         self.btn_reset.clicked.connect(self.time.reset)
+        self.btn_export = QPushButton("Xuất file")
+        self.btn_export.setToolTip("Lưu bảng đang xem (đúng khoảng thời gian và thứ tự sắp xếp) ra Excel hoặc CSV")
+        self.btn_export.clicked.connect(self.export_file)
 
         row1 = QHBoxLayout()
         row1.setSpacing(8)
@@ -54,6 +60,7 @@ class DataPage(QWidget):
         row1.addWidget(_label("System"))
         row1.addWidget(self.system)
         row1.addStretch()
+        row1.addWidget(self.btn_export)
         row2 = QHBoxLayout()
         row2.addWidget(self.time)
         row2.addStretch()
@@ -152,3 +159,33 @@ class DataPage(QWidget):
         self.model.set_frame(df, headers=self._headers, tooltips=self._tips)
         self.view.resizeColumnsToContents()
         self.count.setText(f"{len(df):,} dòng" if len(df) == total else f"{len(df):,} / {total:,} dòng")
+
+    # ---------- xuất file ----------
+    def export_payload(self) -> dict:
+        """Dữ liệu cần để xuất bảng đang xem (lấy ở luồng giao diện, ghi file ở luồng nền)."""
+        df = self.model.frame
+        serial, lt, sy = self.device.currentText(), self.log_type.currentText(), self.system.currentText()
+        lo = df[TIME_COL].min() if len(df) else None
+        hi = df[TIME_COL].max() if len(df) else None
+        files = [r.info.path.name for r in self.store.reports if r.info.serial == serial] if self.store else []
+        info = {"Thiết bị": serial, "Log Type": lt, "System": sy,
+                "Khoảng thời gian": f"{lo:%d/%m/%Y %H:%M:%S} → {hi:%d/%m/%Y %H:%M:%S}" if lo is not None else "",
+                "Số dòng": f"{len(df):,}", "File nguồn": ", ".join(files)}
+        return {"df": df.copy(), "headers": dict(self._headers), "sheet": f"{lt} - {sy}", "info": info,
+                "name": f"{serial}_{lt}_{sy}_{range_tag(lo, hi)}"}
+
+    def export_file(self) -> None:
+        if self.model.rowCount() == 0:
+            QMessageBox.information(self, "Không có dữ liệu", "Bảng đang trống, không có gì để xuất.")
+            return
+        job = self.export_payload()
+        path = ask_save_path(self, job["name"], ("xlsx", "csv"))
+        if path is None:
+            return
+        try:
+            run_busy(self, f"Đang lưu {len(job['df']):,} dòng…", export_table, job["df"], path,
+                     job["headers"], job["sheet"], job["info"])
+        except ExportError as e:
+            explain_error(self, path, str(e))
+            return
+        show_saved(self, path, f"{len(job['df']):,} dòng")

@@ -12,10 +12,12 @@ from __future__ import annotations
 import pandas as pd
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QFrame, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
-                               QPushButton, QTableView, QVBoxLayout, QWidget)
+                               QMessageBox, QPushButton, QTableView, QVBoxLayout, QWidget)
 
 from aps_log_analyzer import events as E
+from aps_log_analyzer.export import export_table
 from aps_log_analyzer.io.reader import TIME_COL
+from aps_log_analyzer.ui.export_ui import ExportError, ask_save_path, explain_error, range_tag, run_busy, show_saved
 from aps_log_analyzer.ui.style import EVENT_COLORS
 from aps_log_analyzer.ui.table_model import DataFrameModel
 from aps_log_analyzer.ui.time_filter import TimeRangeFilter
@@ -73,6 +75,9 @@ class EventsPage(QWidget):
         self.btn_reset = QPushButton("Xóa bộ lọc")
         self.btn_reset.setToolTip("Hiện lại toàn bộ sự kiện")
         self.btn_reset.clicked.connect(self.reset_filters)
+        self.btn_export = QPushButton("Xuất file")
+        self.btn_export.setToolTip("Lưu danh sách sự kiện đang hiện (theo bộ lọc) ra Excel hoặc CSV")
+        self.btn_export.clicked.connect(self.export_file)
         self.only_changes = QCheckBox("Ẩn tình trạng đầu file")
         self.only_changes.setToolTip("Ẩn các mã đã có sẵn lúc file bắt đầu ghi (dòng 'Đang có' và 'Ban đầu'),\n"
                                      "chỉ giữ những gì xảy ra trong khoảng thời gian của file")
@@ -87,6 +92,7 @@ class EventsPage(QWidget):
         row1.addWidget(self.only_changes)
         row1.addSpacing(8)
         row1.addWidget(self.btn_reset)
+        row1.addWidget(self.btn_export)
         row_time = QHBoxLayout()
         row_time.addWidget(self.time)
         row_time.addStretch()
@@ -239,6 +245,40 @@ class EventsPage(QWidget):
         self.view.horizontalHeader().setSectionResizeMode(len(HEADERS) - 1, QHeaderView.Stretch)
         self._update_counts(ev)
         self.count.setText(f"Hiện {len(df):,} / {len(ev):,} sự kiện")
+
+    # ---------- xuất file ----------
+    def export_payload(self) -> dict:
+        df = self.model.frame
+        serial = self.device.currentText()
+        lo, hi = self.time.bounds()
+        kinds = [k for k, b in self.kind_boxes.items() if b.isChecked()]
+        systems = [s for s, b in self.system_boxes.items() if b.isChecked()]
+        info = {"Thiết bị": serial,
+                "Khoảng thời gian": f"{lo:%d/%m/%Y %H:%M:%S} → {hi:%d/%m/%Y %H:%M:%S}" if lo is not None else "",
+                "Loại": ", ".join(kinds), "System": ", ".join(systems),
+                "Tìm": self.search.text().strip() or "(không)",
+                "Ẩn tình trạng đầu file": "Có" if self.only_changes.isChecked() else "Không",
+                "Số sự kiện": f"{len(df):,}"}
+        t = df[TIME_COL] if len(df) else None
+        tag = range_tag(t.min(), t.max()) if t is not None else ""
+        return {"df": df.copy(), "headers": HEADERS, "sheet": "Sự kiện", "info": info,
+                "name": f"{serial}_SuKien_{tag}"}
+
+    def export_file(self) -> None:
+        if self.model.rowCount() == 0:
+            QMessageBox.information(self, "Không có sự kiện", "Danh sách đang trống, không có gì để xuất.")
+            return
+        job = self.export_payload()
+        path = ask_save_path(self, job["name"], ("xlsx", "csv"))
+        if path is None:
+            return
+        try:
+            run_busy(self, f"Đang lưu {len(job['df']):,} sự kiện…", export_table, job["df"], path,
+                     job["headers"], job["sheet"], job["info"])
+        except ExportError as e:
+            explain_error(self, path, str(e))
+            return
+        show_saved(self, path, f"{len(job['df']):,} sự kiện")
 
     def _activated(self, index) -> None:
         ts = self.model.frame.iloc[index.row()][TIME_COL]

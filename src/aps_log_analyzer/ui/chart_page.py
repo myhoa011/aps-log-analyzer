@@ -14,9 +14,9 @@ import numpy as np
 import pandas as pd
 import pyqtgraph as pg
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QColor
+from PySide6.QtGui import QColor, QFont, QImage, QPainter
 from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
-                               QListWidget, QListWidgetItem, QPushButton, QScrollArea, QVBoxLayout, QWidget)
+                               QListWidget, QListWidgetItem, QMessageBox, QPushButton, QScrollArea, QVBoxLayout, QWidget)
 
 from aps_log_analyzer import chart_data as C
 from aps_log_analyzer import events as E
@@ -25,6 +25,7 @@ from aps_log_analyzer.io.reader import TIME_COL
 from aps_log_analyzer.model.store import DataStore
 from aps_log_analyzer.params import ParamBook
 from aps_log_analyzer.thresholds import Threshold, find_column, load_thresholds, violations
+from aps_log_analyzer.ui.export_ui import ask_save_path, show_saved
 from aps_log_analyzer.ui.style import BORDER, MUTED, NAVY, TEXT
 from aps_log_analyzer.ui.time_filter import TimeRangeFilter
 
@@ -256,7 +257,14 @@ class ChartPage(QWidget):
         right.setSpacing(8)
         right.addWidget(self.time_bar)
         right.addWidget(canvas_frame, 1)
-        right.addWidget(self.hint)
+        self.btn_png = QPushButton("Lưu ảnh PNG")
+        self.btn_png.setToolTip("Lưu các khung biểu đồ đang hiện thành ảnh, có dòng tiêu đề ghi thiết bị và thời gian")
+        self.btn_png.clicked.connect(self.save_png)
+        foot = QHBoxLayout()
+        foot.addWidget(self.hint)
+        foot.addStretch()
+        foot.addWidget(self.btn_png)
+        right.addLayout(foot)
         lay = QHBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(14)
@@ -698,3 +706,52 @@ class ChartPage(QWidget):
                 parts.append(f"<span style='color:{color}'>■</span>"
                              f"<span style='color:{TEXT}'> {label}{val}</span>")
             p.setTitle(head + "&nbsp;&nbsp;&nbsp;" + "&nbsp;&nbsp;&nbsp;".join(parts), justify="left", size="10pt")
+
+    # ---------- lưu ảnh ----------
+    def chart_title(self) -> str:
+        """Dòng tiêu đề trên ảnh: thiết bị, Log Type, System và khoảng đang xem."""
+        lt = self.log_type.currentText()
+        if self.mode() == DAY_MODE:
+            refs = [self.day_refs.item(i).text() for i in range(self.day_refs.count())
+                    if self.day_refs.item(i).checkState() == Qt.Checked]
+            sy = ", ".join(self.selected_systems())
+            return (f"{self.serial}  ·  {lt}  ·  {sy}  ·  Ngày {self.day_base.currentText()}"
+                    + (f" so với {', '.join(refs)}" if refs else ""))
+        x0, x1 = self._plots[0].vb.viewRange()[0] if self._plots else (0, 0)
+        return f"{self.serial}  ·  {lt}  ·  {self._x_label(x0)} → {self._x_label(x1)}"
+
+    def chart_image(self) -> QImage:
+        """Ảnh các khung biểu đồ, không có vạch rê chuột, kèm dòng tiêu đề ở trên."""
+        for v in self._vlines:
+            v.setVisible(False)
+        self._update_titles(None)
+        shot = self.canvas.grab().toImage()
+        dpr = shot.devicePixelRatio()
+        head = int(40 * dpr)
+        img = QImage(shot.width(), shot.height() + head, QImage.Format_ARGB32)
+        img.fill(QColor("white"))
+        painter = QPainter(img)
+        font = QFont(self.font())
+        font.setPointSizeF(font.pointSizeF() * 1.1)
+        font.setBold(True)
+        painter.setFont(font)
+        painter.setPen(QColor(TEXT))
+        painter.drawText(int(12 * dpr), 0, shot.width() - int(24 * dpr), head, Qt.AlignVCenter | Qt.AlignLeft,
+                         self.chart_title())
+        painter.drawImage(0, head, shot)
+        painter.end()
+        img.setDevicePixelRatio(dpr)
+        return img
+
+    def save_png(self) -> None:
+        if not self._plots:
+            QMessageBox.information(self, "Chưa có biểu đồ", "Hãy chọn ít nhất một thông số để vẽ.")
+            return
+        name = f"{self.serial}_{self.log_type.currentText()}_{'_'.join(self.selected_params())}"
+        path = ask_save_path(self, name, ("png",))
+        if path is None:
+            return
+        if not self.chart_image().save(str(path), "PNG"):
+            QMessageBox.warning(self, "Không lưu được", f"Không ghi được file:\n{path}")
+            return
+        show_saved(self, path)

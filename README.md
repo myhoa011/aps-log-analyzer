@@ -24,6 +24,18 @@ python -m aps_log_analyzer
 
 Có thể truyền sẵn một folder log để mở nhanh khi thử: `python -m aps_log_analyzer samples`
 
+## Đóng gói bản chạy cho Windows
+
+```bash
+python tools/build_exe.py
+```
+
+Tạo `dist/APSLogAnalyzer/` (PyInstaller dạng onedir, có `config/` cạnh file `.exe`) và `dist/APSLogAnalyzer-<phiên bản>-win64.zip`.
+Script tự chạy `APSLogAnalyzer.exe --smoke samples` (nạp, vẽ, xuất XLSX/CSV/PNG rồi thoát) và dừng nếu không đạt.
+Nếu có `docs/HUONG_DAN_SU_DUNG.pdf` thì chép kèm vào bản phát hành.
+
+Nhật ký lỗi của app: `%LOCALAPPDATA%\APSLogAnalyzer\logs\app.log`.
+
 ## Kiểm tra lớp dữ liệu bằng dòng lệnh
 
 ```bash
@@ -46,4 +58,4 @@ Sau khi chạy, soát lại `config/codes.json` với PDF. Mã không có trong 
 - `config/`: bảng mã lỗi, đơn vị, ngưỡng (sửa được mà không cần build lại)
 - `samples/`: file log mẫu dùng cho kiểm thử
 - `tests/`: kiểm thử pytest
-- `tools/`: script phụ trợ, chạy một lần
+- `tools/`: script phụ trợ (trích bảng mã từ PDF, đóng gói `.exe`)
