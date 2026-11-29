@@ -17,7 +17,7 @@ def main() -> None:
     win = MainWindow()
     if len(sys.argv) > 1:  # mở sẵn một folder, tiện khi kiểm thử
         win.load_page.set_folder(sys.argv[1])
-    win.showMaximized()
+    win.show()
     sys.exit(app.exec())
 
 

@@ -67,8 +67,7 @@ QComboBox::drop-down, QDateEdit::drop-down, QDateTimeEdit::drop-down {{
 QComboBox::down-arrow, QDateEdit::down-arrow, QDateTimeEdit::down-arrow {{
     image: url("{CHEVRON}"); width: 12px; height: 12px;
 }}
-QTimeEdit {{ padding-left: 8px; padding-right: 20px; }}
-QTimeEdit QLineEdit {{ padding-left: 6px; }}
+QTimeEdit {{ padding-right: 20px; }}
 QTimeEdit::up-button, QTimeEdit::down-button {{
     subcontrol-origin: border; width: 18px; border: none; background: transparent;
 }}
@@ -103,9 +102,15 @@ QFrame#sidebar {{ background: {NAVY}; }}
 QFrame#sidebar QLabel {{ color: white; }}
 QLabel#brand {{ font-size: 15pt; font-weight: 700; }}
 QFrame#sidebar QLabel#brandSub {{ color: #A9B8D6; font-size: 9pt; }}
-QFrame#sidebar QLabel#sideStatus {{
-    color: #DCE4F3; background: rgba(255,255,255,0.08); border-radius: 6px; padding: 8px; font-size: 9pt;
+QFrame#sideData {{ background: rgba(255,255,255,0.08); border-radius: 8px; }}
+QFrame#sidebar QLabel#sideCap {{ color: #A9B8D6; font-size: 8pt; font-weight: 600; }}
+QFrame#sidebar QLabel#sideSerial {{ font-size: 10.5pt; font-weight: 600; }}
+QFrame#sidebar QLabel#sideMeta {{ color: #DCE4F3; font-size: 9pt; }}
+QPushButton#sideButton {{
+    background: transparent; color: white; border: 1px solid rgba(255,255,255,0.35); border-radius: 6px;
+    padding: 6px 10px;
 }}
+QPushButton#sideButton:hover {{ background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.6); }}
 QListWidget#nav {{ background: transparent; border: none; padding: 0; outline: 0; }}
 QListWidget#nav::item {{ color: #C9D4EA; padding: 10px 10px; margin: 2px 0; border-radius: 6px; }}
 QListWidget#nav::item:hover {{ background: rgba(255,255,255,0.08); color: white; }}

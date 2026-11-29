@@ -49,23 +49,34 @@ def test_load_report(loaded):
     assert "95,428" in loaded.load_page.status.text()
 
 
-def test_pages_show_content_after_load(loaded):
-    from aps_log_analyzer.ui.main_window import DATA, EVENTS
-    assert loaded.pages[EVENTS].has_content and loaded.pages[DATA].has_content
+def test_pages_show_after_load(loaded):
+    from aps_log_analyzer.ui.main_window import CHART, EVENTS, LOAD
+    assert loaded.data_pages_visible()
+    assert loaded.current_page == EVENTS  # nạp xong tự mở trang Sự kiện
+    assert loaded.nav.count() == 3 and loaded.nav.currentRow() == 0
+    assert loaded.side_serial.text() == "APS-000346"
+    assert loaded.side_range.text() == "10/08 00:00 → 11/08 13:46"
     assert loaded.load_page.right_stack.currentIndex() == 1
+    loaded.btn_change.click()  # "Đổi dữ liệu" quay lại màn hình nạp, không mục nào sáng
+    assert loaded.current_page == LOAD and loaded.nav.currentRow() == -1
+    assert loaded.pages[LOAD].header.title.text() == "Nạp dữ liệu"
+    loaded.nav.setCurrentRow(1)
+    assert loaded.current_page == CHART
+    loaded.go(EVENTS)
 
 
-def test_starts_empty(app):
-    from aps_log_analyzer.ui.main_window import DATA, EVENTS, LOAD
+def test_flow_starts_with_folder_only(app):
+    from aps_log_analyzer.ui.main_window import LOAD
     win = MainWindow()
-    assert win.result is None
-    assert win.load_page.dev_list.count() == 0
-    assert win.load_page.right_stack.currentIndex() == 0  # màn hình hướng dẫn
-    assert not win.pages[EVENTS].has_content and not win.pages[DATA].has_content
-    win.go(EVENTS)  # trang nào cũng bấm vào được khi chưa có dữ liệu
-    assert win.current_page == EVENTS
-    win.pages[EVENTS].stack.currentWidget().button.click()  # nút "Đi tới Nạp dữ liệu"
-    assert win.current_page == LOAD
+    lp = win.load_page
+    assert win.result is None and win.current_page == LOAD
+    assert not win.data_pages_visible()  # chưa nạp thì không có thanh bên trái
+    assert win.pages[LOAD].header.title.text() == "APS Log Analyzer"
+    assert not lp.started and lp.stage.currentWidget() is lp.welcome
+    lp.set_folder(SAMPLES)  # chọn folder xong mới hiện thiết bị và ngày
+    assert lp.started and lp.dev_list.count() == 1
+    assert lp.right_stack.currentWidget() is lp.hint
+    assert not win.data_pages_visible()
 
 
 def test_events_filters(loaded):

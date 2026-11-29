@@ -18,7 +18,7 @@ def icon(name: str) -> QIcon:
 class PageHeader(QWidget):
     def __init__(self, title: str, subtitle: str = "", parent=None):
         super().__init__(parent)
-        t = QLabel(title)
+        self.title = t = QLabel(title)
         t.setObjectName("pageTitle")
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 4)
@@ -49,7 +49,8 @@ class EmptyState(QFrame):
     """Khung giữa trang khi chưa có dữ liệu: icon, tiêu đề, lời dẫn, các bước và một nút."""
 
     def __init__(self, icon_name: str, title: str, text: str = "", steps: list[str] | None = None,
-                 button: str | None = None, on_click: Callable[[], None] | None = None, parent=None):
+                 button: str | None = None, on_click: Callable[[], None] | None = None,
+                 button2: str | None = None, on_click2: Callable[[], None] | None = None, parent=None):
         super().__init__(parent)
         self.setObjectName("emptyState")
         box = QVBoxLayout()
@@ -91,8 +92,18 @@ class EmptyState(QFrame):
             self.button.setObjectName("primary")
             if on_click:
                 self.button.clicked.connect(on_click)
+            btns = QHBoxLayout()
+            btns.setSpacing(10)
+            btns.addStretch()
+            btns.addWidget(self.button)
+            if button2:  # nút phụ đứng cạnh nút chính
+                self.button2 = QPushButton(button2)
+                if on_click2:
+                    self.button2.clicked.connect(on_click2)
+                btns.addWidget(self.button2)
+            btns.addStretch()
             box.addSpacing(6)
-            box.addWidget(self.button, 0, Qt.AlignCenter)
+            box.addLayout(btns)
         outer = QVBoxLayout(self)
         outer.addStretch(1)
         outer.addLayout(box)

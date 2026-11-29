@@ -66,23 +66,30 @@ class EventsPage(QWidget):
         self.device.currentTextChanged.connect(self._device_changed)
         self.search = QLineEdit(placeholderText="Tìm theo mã hoặc mô tả")
         self.search.setClearButtonEnabled(True)
-        self.search.setMinimumWidth(240)
+        self.search.setMinimumWidth(160)
         self.search.textChanged.connect(self.apply)
         self.time = TimeRangeFilter()
         self.time.changed.connect(self.apply)
         self.btn_reset = QPushButton("Xóa bộ lọc")
         self.btn_reset.setToolTip("Hiện lại toàn bộ sự kiện")
         self.btn_reset.clicked.connect(self.reset_filters)
+        self.only_changes = QCheckBox("Ẩn tình trạng đầu file")
+        self.only_changes.setToolTip("Ẩn các mã đã có sẵn lúc file bắt đầu ghi (dòng 'Đang có' và 'Ban đầu'),\n"
+                                     "chỉ giữ những gì xảy ra trong khoảng thời gian của file")
+        self.only_changes.toggled.connect(self.apply)
 
         row1 = QHBoxLayout()
         row1.setSpacing(8)
         row1.addWidget(self.device_label)
         row1.addWidget(self.device)
         row1.addWidget(self.search, 1)
-        row1.addSpacing(12)
-        row1.addWidget(self.time)
+        row1.addSpacing(8)
+        row1.addWidget(self.only_changes)
         row1.addSpacing(8)
         row1.addWidget(self.btn_reset)
+        row_time = QHBoxLayout()
+        row_time.addWidget(self.time)
+        row_time.addStretch()
 
         # --- hàng 2: loại, system, tùy chọn ---
         self.kind_boxes = {k: _chip(k, KIND_KEY[k]) for k in (E.ERROR, E.WARNING, E.STATE)}
@@ -90,10 +97,6 @@ class EventsPage(QWidget):
             b.toggled.connect(self.apply)
         self.sys_row = QHBoxLayout()
         self.sys_row.setSpacing(6)
-        self.only_changes = QCheckBox("Ẩn tình trạng đầu file")
-        self.only_changes.setToolTip("Ẩn các mã đã có sẵn lúc file bắt đầu ghi (dòng 'Đang có' và 'Ban đầu'),\n"
-                                     "chỉ giữ những gì xảy ra trong khoảng thời gian của file")
-        self.only_changes.toggled.connect(self.apply)
 
         row2 = QHBoxLayout()
         row2.setSpacing(6)
@@ -106,7 +109,6 @@ class EventsPage(QWidget):
         row2.addWidget(_label("System"))
         row2.addLayout(self.sys_row)
         row2.addStretch()
-        row2.addWidget(self.only_changes)
 
         panel = QFrame()
         panel.setObjectName("panel")
@@ -114,6 +116,7 @@ class EventsPage(QWidget):
         pl.setContentsMargins(16, 12, 16, 12)
         pl.setSpacing(10)
         pl.addLayout(row1)
+        pl.addLayout(row_time)
         pl.addLayout(row2)
 
         # --- bảng ---

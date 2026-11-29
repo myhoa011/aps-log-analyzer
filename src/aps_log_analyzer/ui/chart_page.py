@@ -15,7 +15,7 @@ import pandas as pd
 import pyqtgraph as pg
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QColor
-from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit,
+from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
                                QListWidget, QListWidgetItem, QPushButton, QScrollArea, QVBoxLayout, QWidget)
 
 from aps_log_analyzer import chart_data as C
@@ -30,6 +30,7 @@ from aps_log_analyzer.ui.time_filter import TimeRangeFilter
 
 # Bảng màu phân loại đã kiểm tra mù màu (skill dataviz). Màu đi theo System, không theo thứ tự hiển thị.
 SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"]
+SYS_COLS = 3  # số nút System trên một hàng
 SYSTEM_COLOR = {"APU 1": SERIES[0], "APU 2": SERIES[1], "APU 3": SERIES[2], "APU 4": SERIES[3],
                 "APU 5": SERIES[4], "APU 6": SERIES[5], "APS": SERIES[6]}
 THRESHOLD_COLOR = "#B42318"  # màu trạng thái 'nghiêm trọng', không trùng màu dòng dữ liệu
@@ -147,8 +148,10 @@ class ChartPage(QWidget):
 
         self.log_type = QComboBox()
         self.log_type.currentTextChanged.connect(self._log_type_changed)
-        self.sys_box = QHBoxLayout()
+        self.sys_box = QGridLayout()  # 3 nút một hàng, đủ chỗ cho APU 1…6 trong khung hẹp
         self.sys_box.setSpacing(6)
+        for c in range(SYS_COLS):
+            self.sys_box.setColumnStretch(c, 1)
         self.sys_group = QButtonGroup(self)  # chỉ dùng ở chế độ so sánh ngày (chọn 1)
         self.sys_group.setExclusive(False)
 
@@ -184,7 +187,7 @@ class ChartPage(QWidget):
 
         side = QFrame()
         side.setObjectName("panel")
-        side.setFixedWidth(300)
+        side.setFixedWidth(270)
         sl = QVBoxLayout(side)
         sl.setContentsMargins(16, 14, 16, 14)
         sl.setSpacing(8)
@@ -226,16 +229,12 @@ class ChartPage(QWidget):
         # ---------- vùng biểu đồ ----------
         self.time = TimeRangeFilter()
         self.time.changed.connect(self._time_changed)
-        self.btn_reset_view = QPushButton("Xem toàn bộ")
-        self.btn_reset_view.setToolTip("Đưa trục thời gian về toàn bộ dữ liệu (phím tắt: nhấp chuột phải → View All)")
-        self.btn_reset_view.clicked.connect(self.time.reset)
         self.time_bar = QFrame()
         self.time_bar.setObjectName("panel")
         tb = QHBoxLayout(self.time_bar)
         tb.setContentsMargins(16, 10, 16, 10)
         tb.addWidget(self.time)
         tb.addStretch()
-        tb.addWidget(self.btn_reset_view)
 
         self.canvas = pg.GraphicsLayoutWidget()
         self.canvas.setBackground("w")
@@ -297,9 +296,11 @@ class ChartPage(QWidget):
         self._busy = True
         prev_systems = {s for s, b in self.system_chips.items() if b.isChecked()}
         for b in self.system_chips.values():
-            self.sys_box.removeWidget(b)
             self.sys_group.removeButton(b)
-            b.deleteLater()
+        while self.sys_box.count():
+            w = self.sys_box.takeAt(0).widget()
+            if w is not None:
+                w.deleteLater()
         self.system_chips = {}
         systems = self.store.systems(self.serial, log_type)
         for i, s in enumerate(systems):
@@ -309,11 +310,10 @@ class ChartPage(QWidget):
                             f"border-width: 2px; color: {TEXT}; }}")
             b.toggled.connect(self.redraw)
             self.sys_group.addButton(b)
-            self.sys_box.addWidget(b)
+            self.sys_box.addWidget(b, i // SYS_COLS, i % SYS_COLS)
             self.system_chips[s] = b
         if not any(b.isChecked() for b in self.system_chips.values()) and systems:
             self.system_chips[systems[0]].setChecked(True)
-        self.sys_box.addStretch()
 
         prev_params = set(self.selected_params()) or set(DEFAULT_PARAMS)
         self.param_list.clear()

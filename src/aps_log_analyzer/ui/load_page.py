@@ -1,4 +1,4 @@
-"""Màn hình Nạp dữ liệu: chọn folder, thiết bị, khoảng ngày; báo cáo số dòng đọc được / bị loại."""
+"""Màn hình Nạp dữ liệu, đi theo từng bước: chọn folder → chọn thiết bị, ngày → nạp và xem báo cáo."""
 
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ from aps_log_analyzer.ui.table_model import DataFrameModel
 from aps_log_analyzer.ui.widgets import EmptyState, icon, make_card
 from aps_log_analyzer.ui.worker import LoadResult, LoadWorker, start_in_thread
 
+FILES_TIP = "Dùng khi tên file không đúng mẫu SốSerial_YYYYMMDD_hhmmss.csv"
 REPORT_HEADERS = {"file": "File", "serial": "Thiết bị", "encoding": "Encoding", "data_lines": "Dòng dữ liệu",
                   "read": "Đọc được", "rejected": "Bị loại", "details": "Chi tiết"}
 
@@ -38,6 +39,14 @@ def report_frame(result: LoadResult) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=list(REPORT_HEADERS))
 
 
+def data_range(result: LoadResult) -> tuple[pd.Timestamp | None, pd.Timestamp | None]:
+    """Thời điểm đầu và cuối có dữ liệu, trên mọi bảng đã nạp."""
+    tables = [r.parsed.tables for r in result.store.reports if r.parsed]
+    lo = min((df["time"].iloc[0] for t in tables for df in t.values() if len(df)), default=None)
+    hi = max((df["time"].iloc[-1] for t in tables for df in t.values() if len(df)), default=None)
+    return lo, hi
+
+
 class LoadPage(QWidget):
     loaded = Signal(object)  # LoadResult
 
@@ -53,17 +62,16 @@ class LoadPage(QWidget):
         self.folder_label = QLabel("Chưa chọn folder")
         self.folder_label.setObjectName("muted")
         self.folder_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        btn_folder = QPushButton(icon("folder-light"), "  Chọn folder log")
-        btn_folder.setObjectName("primary")
+        btn_folder = QPushButton(icon("folder-dark"), "  Đổi folder")
         btn_folder.clicked.connect(self.choose_folder)
         btn_files = QPushButton("Mở file lẻ")
-        btn_files.setToolTip("Dùng khi tên file không đúng mẫu SốSerial_YYYYMMDD_hhmmss.csv")
+        btn_files.setToolTip(FILES_TIP)
         btn_files.clicked.connect(self.choose_files)
         src = QHBoxLayout()
+        src.addWidget(self.folder_label, 1)
+        src.addSpacing(8)
         src.addWidget(btn_folder)
         src.addWidget(btn_files)
-        src.addSpacing(8)
-        src.addWidget(self.folder_label, 1)
 
         # --- thiết bị và ngày ---
         self.dev_list = QListWidget()
@@ -84,7 +92,7 @@ class LoadPage(QWidget):
         form = QFormLayout()
         form.addRow("Từ ngày", self.date_from)
         form.addRow("Đến ngày", self.date_to)
-        left_panel = QFrame()
+        self.left_panel = left_panel = QFrame()
         left_panel.setObjectName("panel")
         left_panel.setFixedWidth(300)
         left = QVBoxLayout(left_panel)
@@ -130,28 +138,48 @@ class LoadPage(QWidget):
         right.addWidget(report_title)
         right.addWidget(self.report_view, 1)
 
-        self.empty = EmptyState(
-            "empty-folder", "Chưa nạp dữ liệu",
-            steps=["Chọn folder log", "Chọn thiết bị và khoảng ngày", "Bấm “Nạp dữ liệu”"],
-            button="Chọn folder log", on_click=self.choose_folder)
+        # bước 2: đã chọn folder, chờ chọn thiết bị và ngày
+        self.hint = EmptyState("empty-list", "Chọn thiết bị và khoảng ngày",
+                               "Chọn ở khung bên trái, rồi bấm “Nạp dữ liệu”.")
         self.right_stack = QStackedWidget()
-        self.right_stack.addWidget(self.empty)
+        self.right_stack.addWidget(self.hint)
         self.right_stack.addWidget(results)
 
         body = QHBoxLayout()
         body.setSpacing(14)
         body.addWidget(left_panel)
         body.addWidget(self.right_stack, 1)
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(0, 0, 0, 0)
-        lay.setSpacing(12)
         self.cards_box = QWidget()
         self.cards_box.setLayout(cards_row)
         cards_row.setContentsMargins(0, 0, 0, 0)
         self.cards_box.setVisible(False)
-        lay.addLayout(src)
-        lay.addWidget(self.cards_box)
-        lay.addLayout(body, 1)
+        work = QWidget()
+        wl = QVBoxLayout(work)
+        wl.setContentsMargins(0, 0, 0, 0)
+        wl.setSpacing(12)
+        wl.addLayout(src)
+        wl.addWidget(self.cards_box)
+        wl.addLayout(body, 1)
+
+        # bước 1: mới mở app, chỉ có việc chọn nguồn log
+        self.welcome = EmptyState(
+            "empty-folder", "Chọn folder chứa file log",
+            "App sẽ liệt kê các thiết bị và ngày có trong folder.",
+            button="Chọn folder log", on_click=self.choose_folder,
+            button2="Mở file lẻ", on_click2=self.choose_files)
+        self.welcome.button2.setToolTip(FILES_TIP)
+
+        self.stage = QStackedWidget()
+        self.stage.addWidget(self.welcome)
+        self.stage.addWidget(work)
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.addWidget(self.stage)
+
+    @property
+    def started(self) -> bool:
+        """Đã chọn nguồn log (qua bước chào)."""
+        return self.stage.currentIndex() == 1
 
     # ---------- chọn nguồn ----------
     def choose_folder(self) -> None:
@@ -166,6 +194,8 @@ class LoadPage(QWidget):
         if unknown:
             text += f" (bỏ qua {len(unknown)} file tên sai mẫu)"
         self.folder_label.setText(text)
+        self.left_panel.setVisible(True)
+        self.stage.setCurrentIndex(1)
         self.dev_list.clear()
         for serial, days in self.devs.items():
             item = QListWidgetItem(f"{serial}  ({len(days)} ngày)")
@@ -196,6 +226,8 @@ class LoadPage(QWidget):
         paths, _ = QFileDialog.getOpenFileNames(self, "Chọn file log", "", "File CSV (*.csv)")
         if paths:
             self.folder_label.setText(f"{len(paths)} file chọn lẻ")
+            self.left_panel.setVisible(False)  # file lẻ thì không cần chọn thiết bị, ngày
+            self.stage.setCurrentIndex(1)
             self.start_load([parse_log_filename(p) for p in paths])
 
     # ---------- nạp ----------
@@ -249,9 +281,7 @@ class LoadPage(QWidget):
 
     def _fill_cards(self, result: LoadResult) -> None:
         s = result.store
-        times = [r.parsed.tables for r in s.reports if r.parsed]
-        lo = min((df["time"].iloc[0] for t in times for df in t.values() if len(df)), default=None)
-        hi = max((df["time"].iloc[-1] for t in times for df in t.values() if len(df)), default=None)
+        lo, hi = data_range(result)
         self.cards["device"].setText(", ".join(s.serials()) or "–")
         self.cards["range"].setText(f"{lo:%d/%m %H:%M} → {hi:%d/%m %H:%M}" if lo is not None else "–")
         self.cards["read"].setText(f"{s.read_total:,}")

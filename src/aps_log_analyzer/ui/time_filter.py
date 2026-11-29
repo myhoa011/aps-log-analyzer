@@ -12,7 +12,7 @@ from datetime import datetime
 
 import pandas as pd
 from PySide6.QtCore import QDate, QTime, Signal
-from PySide6.QtWidgets import QComboBox, QDateEdit, QHBoxLayout, QLabel, QTimeEdit, QWidget
+from PySide6.QtWidgets import QComboBox, QDateEdit, QHBoxLayout, QLabel, QLineEdit, QTimeEdit, QWidget
 
 ALL_TIME, CUSTOM = "Toàn bộ", "Tùy chọn"
 
@@ -31,7 +31,7 @@ class TimeRangeFilter(QWidget):
         self._lo: pd.Timestamp | None = None
         self._hi: pd.Timestamp | None = None
         self.period = QComboBox()
-        self.period.setMinimumWidth(120)
+        self.period.setMinimumWidth(100)
         self.period.setToolTip("Chọn nhanh khoảng thời gian, hoặc sửa ô ngày / giờ để chọn tùy ý")
         self.period.currentIndexChanged.connect(self._period_changed)
         self.from_date = QDateEdit(calendarPopup=True, displayFormat="dd/MM/yyyy")
@@ -42,7 +42,9 @@ class TimeRangeFilter(QWidget):
             w.dateChanged.connect(self._edited)
         for w in (self.from_time, self.to_time):
             w.setToolTip("Gõ giờ, hoặc đặt con trỏ vào giờ / phút / giây rồi bấm mũi tên")
-            w.setMinimumWidth(100)
+            w.setMinimumWidth(96)
+            # padding của QSS không đẩy được chữ trong ô giờ (Qt bỏ qua), nên đặt lề cho ô chữ bên trong
+            w.findChild(QLineEdit).setTextMargins(9, 0, 0, 0)
             w.timeChanged.connect(self._edited)
 
         lay = QHBoxLayout(self)

@@ -36,7 +36,7 @@ def win():
 
 def test_defaults(win):
     cp = win.chart_page
-    assert win.pages[CHART].has_content
+    assert win.data_pages_visible()
     assert cp.log_type.currentText() == "APU Stat 10s"
     assert cp.selected_params() == ["VL1N", "Vdc"]
     assert cp.selected_systems() == ["APU 1", "APU 2", "APU 3", "APU 4"]
