@@ -1,7 +1,12 @@
 """Logic màn hình Biểu đồ (SPEC R5, R6, R7): từ lựa chọn của người dùng ra dữ liệu từng khung vẽ. Không dùng Qt.
 
-Màn hình đọc các ô chọn thành ChartRequest, gọi build_panels() để được danh sách PanelSpec
-(mỗi thông số một khung), rồi phần vẽ (ui/pages/chart/render.py) chỉ việc đưa lên pyqtgraph.
+Màn hình đọc các ô chọn thành ChartRequest, gọi build_panels() để được danh sách PanelSpec, rồi phần vẽ
+(ui/pages/chart/render.py) chỉ việc đưa lên pyqtgraph.
+
+Mỗi khung là một nhóm thông số cùng đại lượng (vd VL1N, VL2N, VL3N; nhóm khai báo trong
+config/parameters.json); thông số không thuộc nhóm nào vẽ riêng một khung. Trong một khung:
+- nhiều System (hoặc nhiều ngày): màu theo System / ngày, kiểu nét theo thông số;
+- chỉ một System (hoặc một ngày): màu theo thông số, nét liền.
 
 Hai chế độ:
 - Theo thời gian: trục x là giây thời gian thật, hoặc trục 'chỉ ban ngày' khi bỏ 18:00–06:00.
@@ -27,8 +32,9 @@ from aps_log_analyzer.domain.thresholds import Threshold, find_column
 from aps_log_analyzer.viewmodels.palette import series_color, system_color
 
 TIME_MODE, DAY_MODE = 0, 1
-MAX_PANELS = 6
-DEFAULT_PARAMS = ["VL1N", "Vdc"]
+MAX_PANELS = 6  # số khung tối đa (mỗi khung có thể gồm nhiều thông số cùng nhóm)
+DEFAULT_PARAMS = ["VL1N", "VL2N", "VL3N", "Vdc"]
+LINE_STYLES = ["solid", "dash", "dot", "dashdot"]  # kiểu nét cho từng thông số trong một khung
 DEFAULT_LOG_TYPE = "APU Stat 10s"
 NOT_PLOTTED = ("Error", "Err", "Warning")  # cột mã lỗi/cảnh báo: xem ở trang Sự kiện, không vẽ
 DAY_WINDOW = DayWindow(6, 18)
@@ -57,6 +63,11 @@ def days_of(store: DataStore, serial: str, log_type: str) -> list[pd.Timestamp]:
 def default_ref_days(days: list[pd.Timestamp], base: pd.Timestamp | None) -> list[pd.Timestamp]:
     """Mặc định so ngày gốc với tất cả các ngày còn lại."""
     return [d for d in days if d != base]
+
+
+def panel_count(columns: list[str], params: ParamBook) -> int:
+    """Số khung sẽ vẽ cho các cột đang chọn (cột cùng nhóm chung một khung)."""
+    return len(params.group_columns(columns))
 
 
 def to_x(ts: pd.Timestamp) -> float:
@@ -95,15 +106,21 @@ class CurveSpec:
     width: float
     x: np.ndarray
     y: np.ndarray
+    series: str = ""  # System (theo thời gian) hoặc ngày (so sánh ngày)
+    param: str = ""  # tên thông số, vd VL1N
+    style: str = "solid"  # một trong LINE_STYLES
 
 
 @dataclass
 class PanelSpec:
-    """Một khung vẽ: một thông số, nhiều đường (System hoặc ngày) và các lớp phủ."""
+    """Một khung vẽ: một nhóm thông số cùng đại lượng (hoặc một thông số), nhiều đường và các lớp phủ."""
 
-    column: str
-    title: str
+    columns: list[str]
+    title: str  # tên nhóm, hoặc tên thông số nếu khung chỉ có một thông số
     unit: str
+    params: list[str] = field(default_factory=list)  # tên các thông số trong khung, theo thứ tự
+    styles: dict[str, str] = field(default_factory=dict)  # thông số -> kiểu nét
+    color_by_param: bool = False  # True: màu theo thông số (chỉ một System / một ngày)
     curves: list[CurveSpec] = field(default_factory=list)
     threshold_lines: list[tuple[float, str]] = field(default_factory=list)  # (giá trị, nhãn)
     markers: list[tuple[np.ndarray, np.ndarray]] = field(default_factory=list)  # điểm vượt ngưỡng
@@ -115,6 +132,35 @@ class PanelSpec:
 
 def thresholds_for(thresholds: list[Threshold], column: str, log_type: str) -> list[Threshold]:
     return [t for t in thresholds if t.parameter == param_name(column) and t.log_type in (None, "", log_type)]
+
+
+def _new_panel(group: str | None, cols: list[str], n_series: int, params: ParamBook, **kw) -> PanelSpec:
+    names = [param_name(c) for c in cols]
+    by_param = len(cols) > 1 and n_series == 1
+    styles = {n: ("solid" if by_param or len(cols) == 1 else LINE_STYLES[j % len(LINE_STYLES)])
+              for j, n in enumerate(names)}
+    return PanelSpec(cols, group if group and len(cols) > 1 else names[0], params.unit(cols[0]),
+                     params=names, styles=styles, color_by_param=by_param, **kw)
+
+
+def _curve(p: PanelSpec, col: str, series: str, series_color_: str, width: float, x, y) -> CurveSpec:
+    """Một đường trong khung: màu theo series hoặc theo thông số, nhãn đủ để phân biệt."""
+    name = param_name(col)
+    if p.color_by_param:
+        color, label = series_color(p.params.index(name)), name
+    else:
+        color, label = series_color_, (series if len(p.params) == 1 else f"{series} · {name}")
+    return CurveSpec(label, color, width, x, y, series=series, param=name, style=p.styles[name])
+
+
+def _threshold_lines(thresholds: list[Threshold], cols: list[str], log_type: str) -> list[tuple[float, str]]:
+    lines: list[tuple[float, str]] = []
+    for col in cols:
+        for t in thresholds_for(thresholds, col, log_type):
+            item = (t.value, f"Ngưỡng {t.op} {t.value:g}")
+            if item not in lines:  # VL1N, VL2N, VL3N cùng ngưỡng 260 V: chỉ một đường
+                lines.append(item)
+    return lines
 
 
 def _transform(x: np.ndarray, y: np.ndarray, req: ChartRequest, window: DayWindow) -> tuple[np.ndarray, np.ndarray]:
@@ -165,23 +211,25 @@ def _time_panels(store, events, thresholds, params, req: ChartRequest, window: D
         focus = to_x(req.focus_time)
         focus = window.to_compressed(focus) if req.skip_night else focus
     panels = []
-    for col in req.columns:
-        p = PanelSpec(col, param_name(col), params.unit(col), event_xs=ev_x, focus_x=focus)
+    for group, cols in params.group_columns(req.columns):
+        p = _new_panel(group, cols, len(req.systems), params, event_xs=ev_x, focus_x=focus)
         for i, sy in enumerate(req.systems):
             df = store.table(req.serial, req.log_type, sy)
-            if col not in df.columns or df.empty:
+            if df.empty:
                 continue
-            x, y = C.series_xy(df, col, req.log_type, end=end)
-            x, y = _transform(x, y, req, window)
-            p.curves.append(CurveSpec(sy, system_color(sy, i), 2, x, y))
-            if req.show_thresholds:
-                for t in thresholds_for(thresholds, col, req.log_type):
-                    pts = _violation_points(df, t)
-                    if pts is not None:
-                        p.markers.append(_transform(*pts, req, window))
+            for col in cols:
+                if col not in df.columns:
+                    continue
+                x, y = C.series_xy(df, col, req.log_type, end=end)
+                x, y = _transform(x, y, req, window)
+                p.curves.append(_curve(p, col, sy, system_color(sy, i), 2, x, y))
+                if req.show_thresholds:
+                    for t in thresholds_for(thresholds, col, req.log_type):
+                        pts = _violation_points(df, t)
+                        if pts is not None:
+                            p.markers.append(_transform(*pts, req, window))
         if req.show_thresholds:
-            p.threshold_lines = [(t.value, f"Ngưỡng {t.op} {t.value:g}")
-                                 for t in thresholds_for(thresholds, col, req.log_type)]
+            p.threshold_lines = _threshold_lines(thresholds, cols, req.log_type)
         if req.skip_night:
             xs = [c.x for c in p.curves if len(c.x)]
             if xs:
@@ -199,22 +247,24 @@ def _day_panels(store, thresholds, params, req: ChartRequest) -> list[PanelSpec]
     df_all = store.table(req.serial, req.log_type, system)
     x_range = (6.0, 18.0) if req.skip_night else (0.0, 24.0)
     panels = []
-    for col in req.columns:
-        p = PanelSpec(col, param_name(col), params.unit(col), x_range=x_range)
+    for group, cols in params.group_columns(req.columns):
+        p = _new_panel(group, cols, len(days), params, x_range=x_range)
         for i, day in enumerate(days):
             df = df_all[(df_all[TIME_COL] >= day) & (df_all[TIME_COL] < day + pd.Timedelta(days=1))]
-            if df.empty or col not in df.columns:
+            if df.empty:
                 continue
-            x, y = C.series_xy(df, col, req.log_type)
-            h = C.time_of_day(x)
-            if req.skip_night:
-                keep = (h >= 6) & (h <= 18)
-                h, y = h[keep], y[keep]
             label = f"{day:%d/%m}" + (" (gốc)" if i == 0 else "")
-            p.curves.append(CurveSpec(label, series_color(i), 2.5 if i == 0 else 2, h, y))
+            for col in cols:
+                if col not in df.columns:
+                    continue
+                x, y = C.series_xy(df, col, req.log_type)
+                h = C.time_of_day(x)
+                if req.skip_night:
+                    keep = (h >= 6) & (h <= 18)
+                    h, y = h[keep], y[keep]
+                p.curves.append(_curve(p, col, label, series_color(i), 2.5 if i == 0 else 2, h, y))
         if req.show_thresholds:
-            p.threshold_lines = [(t.value, f"Ngưỡng {t.op} {t.value:g}")
-                                 for t in thresholds_for(thresholds, col, req.log_type)]
+            p.threshold_lines = _threshold_lines(thresholds, cols, req.log_type)
         panels.append(p)
     return panels
 
@@ -236,6 +286,21 @@ def x_label(x: float, mode: int, skip_night: bool, window: DayWindow = DAY_WINDO
 def hover_values(panel: PanelSpec, x: float) -> list[tuple[CurveSpec, float | None]]:
     """Giá trị của từng đường tại vị trí con trỏ (điểm gần nhất phía trước)."""
     return [(c, C.nearest_value(c.x, c.y, x)) for c in panel.curves]
+
+
+def legend(panel: PanelSpec, x: float | None = None) -> list[tuple[str, str, list[float | None]]]:
+    """Chú thích của khung: (màu, nhãn, giá trị tại con trỏ theo thứ tự thông số).
+
+    Màu theo thông số: mỗi thông số một mục. Màu theo System / ngày: mỗi System / ngày một mục,
+    giá trị của các thông số đứng cạnh nhau (vd 'APU 1  382 / 380 / 381').
+    """
+    values = hover_values(panel, x) if x is not None else [(c, None) for c in panel.curves]
+    if panel.color_by_param or len(panel.params) == 1:
+        return [(c.color, c.label, [v]) for c, v in values]
+    out: dict[str, tuple[str, dict[str, float | None]]] = {}
+    for c, v in values:
+        out.setdefault(c.series, (c.color, {}))[1][c.param] = v
+    return [(color, series, [vals.get(n) for n in panel.params]) for series, (color, vals) in out.items()]
 
 
 def focus_window(ts: pd.Timestamp, around_s: float = 120) -> tuple[pd.Timestamp, pd.Timestamp]:

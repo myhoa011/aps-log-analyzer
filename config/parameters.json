@@ -1,5 +1,169 @@
 {
   "_source": "Siemens SINACON PV Operating Instructions 06/2018, mục 10.5 Log files (trang 299-307). Khóa là tên cột trong log, bỏ phần đơn vị sau dấu '/'. Đơn vị ở đây ghi đè đơn vị trong log.",
+  "_groups": "Các thông số trong cùng một nhóm được vẽ chung một khung biểu đồ (phải cùng đơn vị). Thông số không có trong nhóm nào thì vẽ riêng một khung. Sửa được, không cần build lại app.",
+  "groups": {
+    "Điện áp pha": [
+      "VL1N",
+      "VL2N",
+      "VL3N"
+    ],
+    "Điện áp dây": [
+      "VL12",
+      "VL23",
+      "VL31"
+    ],
+    "Dòng điện lưới": [
+      "IL1",
+      "IL2",
+      "IL3"
+    ],
+    "Công suất tác dụng": [
+      "PL1",
+      "PL2",
+      "PL3"
+    ],
+    "Công suất phản kháng": [
+      "QL1",
+      "QL2",
+      "QL3"
+    ],
+    "Nhiệt độ IGBT": [
+      "TL1",
+      "TL2",
+      "TL3"
+    ],
+    "Đặt công suất tác dụng": [
+      "PSetL1",
+      "PSetL2",
+      "PSetL3"
+    ],
+    "Đặt công suất phản kháng": [
+      "QSetL1",
+      "QSetL2",
+      "QSetL3"
+    ],
+    "Đặt điện áp DC": [
+      "VdcMax",
+      "VdcMin"
+    ],
+    "Đặt dòng DC": [
+      "IdcMax",
+      "IdcMin"
+    ],
+    "Giới hạn công suất tác dụng": [
+      "PL1Lim",
+      "PL2Lim",
+      "PL3Lim"
+    ],
+    "Giới hạn công suất phản kháng": [
+      "QL1Lim",
+      "QL2Lim",
+      "QL3Lim"
+    ],
+    "Giới hạn điện áp DC": [
+      "VdcMaxLim",
+      "VdcMinLim"
+    ],
+    "Giới hạn dòng DC": [
+      "IdcMaxLim",
+      "IdcMinLim"
+    ],
+    "Điện trở cách điện": [
+      "Riso12",
+      "Riso34",
+      "Riso56"
+    ],
+    "Điện dung rò": [
+      "Cleak12",
+      "Cleak34",
+      "Cleak56"
+    ],
+    "Điện năng vào": [
+      "W_in_APU1",
+      "W_in_APU2",
+      "W_in_APU3",
+      "W_in_APU4",
+      "W_in_APU5",
+      "W_in_APU6",
+      "W_in_APS"
+    ],
+    "Điện năng ra": [
+      "W_out_APU1",
+      "W_out_APU2",
+      "W_out_APU3",
+      "W_out_APU4",
+      "W_out_APU5",
+      "W_out_APU6",
+      "W_out_APS"
+    ],
+    "Số lần đóng cắt AC": [
+      "APU1_AC",
+      "APU2_AC",
+      "APU3_AC",
+      "APU4_AC",
+      "APU5_AC",
+      "APU6_AC"
+    ],
+    "Số lần đóng cắt DC": [
+      "APU1_DC",
+      "APU2_DC",
+      "APU3_DC",
+      "APU4_DC",
+      "APU5_DC",
+      "APU6_DC"
+    ],
+    "Trao đổi nhiệt khí-khí": [
+      "AirAir1State",
+      "AirAir2State",
+      "AirAir3State"
+    ],
+    "Trao đổi nhiệt nước-khí": [
+      "WaterAir1State",
+      "WaterAir2State",
+      "WaterAir3State"
+    ],
+    "Bơm nước": [
+      "WaterPump1",
+      "WaterPump2",
+      "WaterPump3"
+    ],
+    "Nguồn phụ bộ điều khiển APU": [
+      "ApuCtrl1On",
+      "ApuCtrl2On",
+      "ApuCtrl3On",
+      "ApuCtrl4On",
+      "ApuCtrl5On",
+      "ApuCtrl6On"
+    ],
+    "Năng lượng dương": [
+      "CH 1 pos",
+      "CH 2 pos",
+      "CH 3 pos",
+      "CH 4 pos",
+      "CH 5 pos",
+      "CH 6 pos",
+      "CH 7 pos",
+      "CH 8 pos",
+      "CH 9 pos",
+      "CH 10 pos",
+      "CH 11 pos",
+      "CH 12 pos"
+    ],
+    "Năng lượng âm": [
+      "CH 1 neg",
+      "CH 2 neg",
+      "CH 3 neg",
+      "CH 4 neg",
+      "CH 5 neg",
+      "CH 6 neg",
+      "CH 7 neg",
+      "CH 8 neg",
+      "CH 9 neg",
+      "CH 10 neg",
+      "CH 11 neg",
+      "CH 12 neg"
+    ]
+  },
   "parameters": {
     "AirAir1State": {
       "unit": "",

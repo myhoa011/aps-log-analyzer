@@ -133,7 +133,7 @@ class ChartPage(QWidget):
         dl.addWidget(self.day_refs)
         self.day_widgets.setVisible(False)
         sl.addWidget(self.day_widgets)
-        sl.addWidget(filter_label(f"Thông số (tối đa {vm.MAX_PANELS})"))
+        sl.addWidget(filter_label(f"Thông số (tối đa {vm.MAX_PANELS} khung)"))
         sl.addWidget(self.param_search)
         sl.addWidget(self.param_list, 1)
         sl.addWidget(self.param_hint)
@@ -341,11 +341,11 @@ class ChartPage(QWidget):
         if self._busy:
             return
         cols = self.selected_columns()
-        if len(cols) > vm.MAX_PANELS and item.checkState() == Qt.Checked:
+        if vm.panel_count(cols, self.params) > vm.MAX_PANELS and item.checkState() == Qt.Checked:
             self.param_list.blockSignals(True)
             item.setCheckState(Qt.Unchecked)
             self.param_list.blockSignals(False)
-            self.param_hint.setText(f"Chỉ vẽ tối đa {vm.MAX_PANELS} thông số cùng lúc")
+            self.param_hint.setText(f"Chỉ vẽ tối đa {vm.MAX_PANELS} khung cùng lúc")
             return
         self.param_hint.setText("")
         self.redraw()
@@ -439,7 +439,7 @@ class ChartPage(QWidget):
     def _update_titles(self, x: float | None) -> None:
         text = vm.x_label(x, self.mode(), self.skip_night.isChecked(), self.window) if x is not None else ""
         for p, spec in zip(self._plots, self.panels):
-            p.setTitle(render.title_html(spec, x, text), justify="left", size="10pt")
+            render.set_title(p, spec, render.title_html(spec, x, text))
 
     # ---------- lưu ảnh ----------
     def chart_title(self) -> str:

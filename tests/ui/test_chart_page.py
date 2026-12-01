@@ -12,27 +12,28 @@ def test_defaults(win):
     cp = win.chart_page
     assert win.data_pages_visible()
     assert cp.log_type.currentText() == "APU Stat 10s"
-    assert cp.selected_params() == ["VL1N", "Vdc"]
+    assert cp.selected_params() == ["VL1N", "VL2N", "VL3N", "Vdc"]
     assert cp.selected_systems() == ["APU 1", "APU 2", "APU 3", "APU 4"]
-    assert len(cp._plots) == 2
-    assert [c.label for c in cp.panels[0].curves] == ["APU 1", "APU 2", "APU 3", "APU 4"]
+    assert len(cp._plots) == 2  # 3 điện áp pha chung một khung, Vdc một khung
+    assert cp.panels[0].title == "Điện áp pha" and cp.panels[0].params == ["VL1N", "VL2N", "VL3N"]
+    assert [c.label for c in cp.panels[1].curves] == ["APU 1", "APU 2", "APU 3", "APU 4"]
 
 
-def test_one_panel_per_parameter_and_max(win):
+def test_same_quantity_shares_one_panel_and_max(win):
     cp = win.chart_page
-    cp.select_params(["VL1N", "VL2N", "VL3N"])
-    assert len(cp._plots) == 3
-    for i in range(cp.param_list.count()):  # bật thêm cho tới quá giới hạn
+    cp.select_params(["VL1N", "VL2N", "VL3N", "VL12", "VL23", "VL31"])
+    assert [p.title for p in cp.panels] == ["Điện áp pha", "Điện áp dây"] and len(cp._plots) == 2
+    assert cp._plots[0].layout.rowMaximumHeight(0) > 30  # tiêu đề 2 dòng: kiểu nét + các APU
+    for i in range(cp.param_list.count()):  # bật thêm cho tới quá giới hạn số khung
         cp.param_list.item(i).setCheckState(Qt.Checked)
-    assert len(cp.selected_columns()) == 6
-    assert "tối đa" in cp.param_hint.text()
+    assert len(cp._plots) == 6 and "tối đa 6 khung" in cp.param_hint.text()
     cp.select_params(["VL1N", "Vdc"])
 
 
 def test_system_toggle_keeps_colors(win):
     cp = win.chart_page
     cp.system_chips["APU 2"].setChecked(False)
-    assert [c.label for c in cp.panels[0].curves] == ["APU 1", "APU 3", "APU 4"]
+    assert [c.label for c in cp.panels[-1].curves] == ["APU 1", "APU 3", "APU 4"]
     cp.system_chips["APU 2"].setChecked(True)
 
 

@@ -7,8 +7,11 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
 
 from aps_log_analyzer.ui.theme.style import BORDER, MUTED, TEXT
-from aps_log_analyzer.viewmodels.chart import PanelSpec, hover_values
+from aps_log_analyzer.viewmodels.chart import PanelSpec, legend
 from aps_log_analyzer.viewmodels.palette import EVENT_COLOR, FOCUS_COLOR, THRESHOLD_COLOR
+
+PEN_STYLE = {"solid": Qt.SolidLine, "dash": Qt.DashLine, "dot": Qt.DotLine, "dashdot": Qt.DashDotLine}
+STYLE_GLYPH = {"solid": "━━", "dash": "╍╍", "dot": "┅┅", "dashdot": "━┅"}  # mẫu nét trong chú thích
 
 # Tắt khử răng cưa: với vài chục nghìn điểm, bật lên làm mỗi lần phóng to mất ~1,5 s thay vì ~0,1 s (SPEC R5)
 pg.setConfigOptions(antialias=False, background="w", foreground=MUTED)
@@ -37,7 +40,8 @@ def new_plot(canvas: pg.GraphicsLayoutWidget, row: int, axis: pg.AxisItem, last:
 
 def draw_panel(p: pg.PlotItem, spec: PanelSpec) -> None:
     for c in spec.curves:
-        item = p.plot(c.x, c.y, pen=pg.mkPen(c.color, width=c.width), connect="finite", name=c.label)
+        pen = pg.mkPen(c.color, width=c.width, style=PEN_STYLE.get(c.style, Qt.SolidLine))
+        item = p.plot(c.x, c.y, pen=pen, connect="finite", name=c.label)
         item.setDownsampling(auto=True, method="peak")  # giảm điểm nhưng giữ đỉnh (SPEC R5)
         if spec.x_range is None:  # chỉ chế độ theo thời gian mới cắt theo vùng nhìn (như bản trước)
             item.setClipToView(True)
@@ -62,16 +66,42 @@ def draw_panel(p: pg.PlotItem, spec: PanelSpec) -> None:
         p.setXRange(*spec.x_range, padding=0.01)
 
 
+TITLE_HEIGHT = {1: 30, 2: 48}  # px; pyqtgraph mặc định 30 px cho một dòng
+
+
+def title_lines(spec: PanelSpec) -> int:
+    """Khung nhiều thông số và nhiều System / ngày: chú thích dài, tách thành 2 dòng."""
+    return 2 if len(spec.params) > 1 and not spec.color_by_param else 1
+
+
+def set_title(p: pg.PlotItem, spec: PanelSpec, html: str) -> None:
+    p.setTitle(html, justify="left", size="10pt")
+    h = TITLE_HEIGHT[title_lines(spec)]
+    p.layout.setRowFixedHeight(0, h)
+    p.titleLabel.setMaximumHeight(h)
+
+
+def _values(values: list[float | None]) -> str:
+    """Giá trị tại con trỏ; nhiều thông số thì rút gọn còn 4 chữ số có nghĩa cho gọn."""
+    fmt = ".6g" if len(values) == 1 else ".4g"
+    return "/".join(format(v, fmt) if v is not None else "–" for v in values)
+
+
 def title_html(spec: PanelSpec, x: float | None, x_text: str = "") -> str:
-    """Tiêu đề khung: tên, đơn vị, chú thích màu; khi rê chuột thì thêm thời điểm và giá trị từng đường."""
+    """Tiêu đề khung: tên, đơn vị, chú thích màu (và kiểu nét nếu nhiều thông số);
+    khi rê chuột thì thêm thời điểm và giá trị từng đường."""
     head = f"<span style='color:{TEXT}; font-weight:600'>{spec.title}</span>"
     if spec.unit:
         head += f"<span style='color:{MUTED}'> ({spec.unit})</span>"
     if x is not None:
         head += f"<span style='color:{MUTED}'>  ·  {x_text}</span>"
-    parts = []
-    values = hover_values(spec, x) if x is not None else [(c, None) for c in spec.curves]
-    for c, v in values:
-        val = "" if x is None else (f" <b>{v:.6g}</b>" if v is not None else " –")
-        parts.append(f"<span style='color:{c.color}'>■</span><span style='color:{TEXT}'> {c.label}{val}</span>")
-    return head + "&nbsp;&nbsp;&nbsp;" + "&nbsp;&nbsp;&nbsp;".join(parts)
+    gap = "&nbsp;&nbsp;&nbsp;"
+    entries = []
+    for color, label, values in legend(spec, x):
+        val = "" if x is None else f" <b>{_values(values)}</b>"
+        entries.append(f"<span style='color:{color}'>■</span><span style='color:{TEXT}'> {label}{val}</span>")
+    if title_lines(spec) == 1:
+        return head + gap + gap.join(entries)
+    styles = "&nbsp;&nbsp;".join(f"<span style='color:{MUTED}'>{STYLE_GLYPH[spec.styles[n]]}</span>"
+                                 f"<span style='color:{TEXT}'> {n}</span>" for n in spec.params)
+    return head + gap + styles + "<br><span style='font-size:9pt'>" + "&nbsp;&nbsp;".join(entries) + "</span>"
