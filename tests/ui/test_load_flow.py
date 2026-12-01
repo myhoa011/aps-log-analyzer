@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+import pytest
+
 from aps_log_analyzer.ui.main_window import MainWindow
 
 SAMPLES = str(Path(__file__).resolve().parents[2] / "samples")
@@ -37,6 +39,7 @@ def test_pages_show_after_load(loaded):
     loaded.go(EVENTS)
 
 
+@pytest.mark.samples
 def test_flow_starts_with_folder_only(app):
     from aps_log_analyzer.ui.main_window import LOAD
     win = MainWindow()

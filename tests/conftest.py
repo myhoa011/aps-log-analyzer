@@ -13,6 +13,24 @@ from aps_log_analyzer.domain.params import ParamBook
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLES = ROOT / "samples"
 SERIAL = "APS-000346"
+SAMPLE_FILES = ("APS-000346_20260810_000000.csv", "APS-000346_20260811_000000.csv")
+# The sample logs are real device data and are not in git: tests that need them are skipped when absent
+# (e.g. on GitHub Actions). Put the two files in samples/ to run the full suite locally.
+HAVE_SAMPLES = all((SAMPLES / name).is_file() for name in SAMPLE_FILES)
+NEEDS_SAMPLES = {"sample_day1", "sample_day2", "loaded_store", "loaded_events", "loaded", "win"}
+
+
+def pytest_configure(config):
+    config.addinivalue_line("markers", "samples: needs the sample logs in samples/ (not in git)")
+
+
+def pytest_collection_modifyitems(config, items):
+    if HAVE_SAMPLES:
+        return
+    skip = pytest.mark.skip(reason="sample logs not available (samples/ is not in git)")
+    for item in items:
+        if NEEDS_SAMPLES & set(getattr(item, "fixturenames", ())) or item.get_closest_marker("samples"):
+            item.add_marker(skip)
 
 
 @pytest.fixture

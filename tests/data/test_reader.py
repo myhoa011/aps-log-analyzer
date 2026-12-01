@@ -39,6 +39,7 @@ SCHEMA_WIDTHS = {  # number of value columns after TimeStamp, including Millisec
 }
 
 
+@pytest.mark.samples
 @pytest.mark.parametrize("fixture,expected,total", [("sample_day1", DAY1, 56603), ("sample_day2", DAY2, 38825)])
 def test_sample_counts(request, fixture, expected, total):
     p = read_log(request.getfixturevalue(fixture))

@@ -41,6 +41,8 @@ pytest
 ```
 
 UI tests run Qt offscreen. `tests/test_architecture.py` enforces the layer rules below.
+The sample logs are real device data and are not in git; tests that need them are skipped unless
+the two files listed in `samples/README.md` are present.
 
 Command-line checks of the data layer:
 
@@ -64,7 +66,7 @@ src/aps_log_analyzer/
   ui/            PySide6 interface: main_window, theme/, common/ (shared widgets), pages/
   app/           startup, error log, packaged self-test (--smoke), CLI
 config/          code tables, parameter units/groups, thresholds, update source (editable without rebuilding)
-samples/         sample logs used by the tests
+samples/         real sample logs for the tests (local only, not in git)
 tests/           pytest suite, mirroring src/
 tools/           build script, code-table extraction from the vendor PDF
 ```
@@ -84,7 +86,8 @@ python tools/build_exe.py
 
 Produces `dist/APSLogAnalyzer/` (PyInstaller onedir, with `config/` next to `APSLogAnalyzer.exe`) and
 `dist/APSLogAnalyzer-<version>-win64.zip`. The script then runs the built exe with `--smoke samples`
-(load, plot, export XLSX/CSV/PNG, exit) and stops if that fails.
+(load, plot, export XLSX/CSV/PNG, exit) and stops if that fails. Without sample logs (e.g. on GitHub Actions)
+the self-test only checks that the app starts and finds its config, icons and export libraries.
 
 The app writes its log to `%LOCALAPPDATA%\APSLogAnalyzer\logs\app.log`.
 

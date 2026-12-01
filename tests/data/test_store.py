@@ -1,6 +1,7 @@
 """Data store: merges files and days; reports broken files; never touches source files (SPEC R1)."""
 
 import pandas as pd
+import pytest
 
 from aps_log_analyzer.data.filenames import scan_folder
 from aps_log_analyzer.data.store import UNKNOWN_SERIAL, DataStore
@@ -44,6 +45,7 @@ def test_store_unknown_serial(tmp_path, sample_day1):
     assert s.serials() == [UNKNOWN_SERIAL]
 
 
+@pytest.mark.samples
 def test_load_does_not_touch_source_files(tmp_path):
     """SPEC R1: the app only reads; content and modification time of source files are unchanged after loading."""
     import os

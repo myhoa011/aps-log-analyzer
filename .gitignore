@@ -1,6 +1,10 @@
 # Project documents (spec, plan, source manuals, user guide): kept locally, never committed
 docs/
 
+# Real device logs used by the tests: kept locally, never committed (see samples/README.md)
+samples/*
+!samples/README.md
+
 # Python
 __pycache__/
 *.py[cod]
