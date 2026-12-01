@@ -1,0 +1,5 @@
+{
+  "_note": "Tự cập nhật từ GitHub Releases. repo: 'chủ/tên-repo' trên GitHub (repo phải public). check_on_start: tự kiểm tra khi mở app. Không có Internet thì app bỏ qua.",
+  "repo": "myhoa011/aps-log-analyzer",
+  "check_on_start": true
+}

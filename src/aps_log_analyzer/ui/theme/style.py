@@ -1,4 +1,4 @@
-"""Giao diện chung: font, màu, kiểu nút và bảng. Một nơi duy nhất để chỉnh vẻ ngoài của app."""
+"""App-wide look: fonts, colours, buttons and tables. The single place to change the app's appearance."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ ASSETS = Path(__file__).resolve().parent / "assets"
 CHEVRON = (ASSETS / "chevron-down.svg").as_posix()
 CHEVRON_UP = (ASSETS / "chevron-up.svg").as_posix()
 
-# Bảng màu
+# Colours
 NAVY = "#1F3864"
 NAVY_HOVER = "#2B4C85"
 ACCENT_BG = "#E8EEF8"
@@ -22,7 +22,7 @@ WINDOW = "#F4F6FA"
 SURFACE = "#FFFFFF"
 ALT_ROW = "#F7F9FC"
 
-# Màu dòng sự kiện (nền nhạt, đọc được cả khi in)
+# Event row colours (light backgrounds, readable when printed)
 EVENT_COLORS = {
     "error": QColor("#FDECEC"),
     "warning": QColor("#FFF6E0"),
@@ -106,6 +106,10 @@ QFrame#sideData {{ background: rgba(255,255,255,0.08); border-radius: 8px; }}
 QFrame#sidebar QLabel#sideCap {{ color: #A9B8D6; font-size: 8pt; font-weight: 600; }}
 QFrame#sidebar QLabel#sideSerial {{ font-size: 10.5pt; font-weight: 600; }}
 QFrame#sidebar QLabel#sideMeta {{ color: #DCE4F3; font-size: 9pt; }}
+QPushButton#sideLink {{
+    background: transparent; border: none; color: #A9B8D6; font-size: 9pt; padding: 0; text-decoration: underline;
+}}
+QPushButton#sideLink:hover {{ color: white; }}
 QPushButton#sideButton {{
     background: transparent; color: white; border: 1px solid rgba(255,255,255,0.35); border-radius: 6px;
     padding: 6px 10px;

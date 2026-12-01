@@ -1,9 +1,9 @@
-"""Giữ đúng hướng phụ thuộc giữa các tầng:
+"""Keep the dependency direction between layers:
 
-    app → ui → viewmodels → analysis / export → domain → data → config
+    app → ui → viewmodels → analysis / export / update → domain → data → config
 
-Tầng trên được import tầng dưới, không được ngược lại. Các tầng dưới ui không được dùng Qt,
-để logic test được bằng pytest thuần và dùng lại được ngoài giao diện (vd CLI).
+A layer may import the layers below it, never above. Layers below ui must not use Qt,
+so the logic is testable with plain pytest and reusable outside the UI (e.g. the CLI).
 """
 
 import ast
@@ -12,8 +12,8 @@ from pathlib import Path
 import pytest
 
 PKG = Path(__file__).resolve().parents[1] / "src" / "aps_log_analyzer"
-LAYER = {"config": 0, "data": 1, "domain": 2, "analysis": 3, "export": 3, "viewmodels": 4, "ui": 5, "app": 6}
-QT_FREE = {"config", "data", "domain", "analysis", "export", "viewmodels"}
+LAYER = {"config": 0, "data": 1, "domain": 2, "analysis": 3, "export": 3, "update": 3, "viewmodels": 4, "ui": 5, "app": 6}
+QT_FREE = {"config", "data", "domain", "analysis", "export", "update", "viewmodels"}
 GUI_LIBS = ("PySide6", "pyqtgraph", "shiboken6")
 
 
@@ -45,16 +45,16 @@ def test_layer_direction(path):
         parts = mod.split(".")
         if parts[0] != "aps_log_analyzer" or len(parts) < 2 or parts[1] not in LAYER:
             continue
-        assert LAYER[parts[1]] <= LAYER[me], f"{path.relative_to(PKG)} ({me}) không được import {mod}"
+        assert LAYER[parts[1]] <= LAYER[me], f"{path.relative_to(PKG)} ({me}) must not import {mod}"
 
 
 @pytest.mark.parametrize("path", [p for p in MODULES if layer_of(p) in QT_FREE], ids=lambda p: str(p.relative_to(PKG)))
 def test_core_layers_do_not_use_qt(path):
     bad = [m for m in imports(path) if m.split(".")[0] in GUI_LIBS]
-    assert not bad, f"{path.relative_to(PKG)} dùng thư viện giao diện: {bad}"
+    assert not bad, f"{path.relative_to(PKG)} uses GUI libraries: {bad}"
 
 
 def test_every_module_belongs_to_a_layer():
     stray = [p.relative_to(PKG) for p in PKG.rglob("*.py")
              if not layer_of(p) and p.name not in ("__init__.py", "__main__.py")]
-    assert not stray, f"Module nằm ngoài các tầng: {stray}"
+    assert not stray, f"Modules outside the layers: {stray}"

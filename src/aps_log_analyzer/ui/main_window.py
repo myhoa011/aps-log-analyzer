@@ -1,8 +1,8 @@
-"""Cửa sổ chính.
+"""Main window.
 
-Chưa nạp dữ liệu: chỉ có màn hình nạp, chiếm toàn bộ cửa sổ.
-Nạp xong: thanh bên trái hiện Sự kiện, Biểu đồ, Bảng dữ liệu, thông tin dữ liệu đang xem
-và nút "Đổi dữ liệu" để quay lại màn hình nạp.
+Before data is loaded: only the load screen, filling the whole window.
+After loading: the sidebar shows Events, Chart and Data, the dataset being viewed
+and a "Change data" button that returns to the load screen.
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QListWidget, QListWi
 from aps_log_analyzer import __version__
 from aps_log_analyzer.domain.codes import CodeBook
 from aps_log_analyzer.domain.params import ParamBook
+from aps_log_analyzer.ui.common.update_dialogs import UpdateController
 from aps_log_analyzer.ui.common.widgets import PageHeader, icon
 from aps_log_analyzer.ui.common.workers import LoadResult
 from aps_log_analyzer.ui.pages.chart.page import ChartPage
@@ -28,7 +29,7 @@ LOAD, EVENTS, CHART, DATA = range(4)
 
 
 class Page(QWidget):
-    """Một trang: tiêu đề + nội dung."""
+    """A page: header + content."""
 
     def __init__(self, title: str, subtitle: str, content: QWidget):
         super().__init__()
@@ -54,7 +55,7 @@ class MainWindow(QMainWindow):
         self.events_page = EventsPage()
         self.data_page = DataPage(self.params)
         self.chart_page = ChartPage(self.params)
-        # Các trang xem dữ liệu chỉ hiện trên thanh điều hướng sau khi nạp xong
+        # The data pages only appear in the sidebar once data is loaded
         self.pages = [
             Page("Nạp dữ liệu", "Chọn folder log, thiết bị và khoảng ngày.", self.load_page),
             Page("Sự kiện", "Lỗi, cảnh báo và thay đổi trạng thái.", self.events_page),
@@ -65,7 +66,7 @@ class MainWindow(QMainWindow):
         for p in self.pages:
             self.stack.addWidget(p)
 
-        # Thanh điều hướng chỉ gồm các trang xem dữ liệu; nạp lại là nút "Đổi dữ liệu" ở dưới cùng
+        # The sidebar lists only the data pages; reloading is the "Change data" button at the bottom
         self.nav = QListWidget()
         self.nav.setObjectName("nav")
         self.nav.setIconSize(QSize(20, 20))
@@ -102,6 +103,16 @@ class MainWindow(QMainWindow):
         dl.addWidget(self.btn_change)
         ver = QLabel(f"Phiên bản {__version__}")
         ver.setObjectName("brandSub")
+        self.updates = UpdateController(self)
+        self.btn_update = QPushButton("Kiểm tra cập nhật")
+        self.btn_update.setObjectName("sideLink")
+        self.btn_update.setCursor(Qt.PointingHandCursor)
+        self.btn_update.clicked.connect(lambda: self.updates.check(silent=False))
+        ver_row = QHBoxLayout()
+        ver_row.setContentsMargins(0, 0, 0, 0)
+        ver_row.addWidget(ver)
+        ver_row.addStretch()
+        ver_row.addWidget(self.btn_update)
         self.side = QFrame()
         self.side.setObjectName("sidebar")
         self.side.setFixedWidth(230)
@@ -113,7 +124,7 @@ class MainWindow(QMainWindow):
         sl.addWidget(self.nav, 1)
         sl.addWidget(data_box)
         sl.addSpacing(8)
-        sl.addWidget(ver)
+        sl.addLayout(ver_row)
 
         central = QWidget()
         cl = QHBoxLayout(central)
@@ -122,7 +133,7 @@ class MainWindow(QMainWindow):
         cl.addWidget(self.side)
         cl.addWidget(self.stack, 1)
         self.setCentralWidget(central)
-        # Chưa nạp: không có thanh bên trái, màn hình nạp chiếm toàn bộ cửa sổ
+        # Nothing loaded yet: no sidebar, the load screen fills the window
         self.side.setVisible(False)
         self.pages[LOAD].header.title.setText(APP_NAME)
         self.go(LOAD)
@@ -133,7 +144,7 @@ class MainWindow(QMainWindow):
 
     def go(self, index: int) -> None:
         if index == LOAD:
-            self.nav.setCurrentRow(-1)  # không mục nào sáng khi đang ở màn hình nạp
+            self.nav.setCurrentRow(-1)  # no item highlighted while on the load screen
             self.stack.setCurrentIndex(LOAD)
         else:
             self.nav.setCurrentRow(index - 1)
@@ -160,7 +171,7 @@ class MainWindow(QMainWindow):
         self.side_status.setText(summary.side_status)
         self.pages[LOAD].header.title.setText("Nạp dữ liệu")
         self.side.setVisible(True)
-        self.go(EVENTS)  # nạp xong thì mở luôn trang Sự kiện
+        self.go(EVENTS)  # open the Events page right after loading
 
     def show_event_on_chart(self, ts) -> None:
         self.go(CHART)
