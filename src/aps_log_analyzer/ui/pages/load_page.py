@@ -1,4 +1,4 @@
-"""Màn hình Nạp dữ liệu, đi theo từng bước: chọn folder → chọn thiết bị, ngày → nạp và xem báo cáo."""
+"""Load screen, step by step: choose a folder -> choose device and days -> load and view the report."""
 
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ class LoadPage(QWidget):
         self._thread = None
         self._worker = None
 
-        # --- chọn nguồn ---
+        # --- source ---
         self.folder_label = QLabel("Chưa chọn folder")
         self.folder_label.setObjectName("muted")
         self.folder_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
@@ -51,7 +51,7 @@ class LoadPage(QWidget):
         src.addWidget(btn_folder)
         src.addWidget(btn_files)
 
-        # --- thiết bị và ngày ---
+        # --- device and days ---
         self.dev_list = QListWidget()
         self.dev_list.currentItemChanged.connect(self._device_changed)
         self.days_label = QLabel("")
@@ -60,8 +60,8 @@ class LoadPage(QWidget):
         self.date_from = QDateEdit(calendarPopup=True, displayFormat="dd/MM/yyyy")
         self.date_to = QDateEdit(calendarPopup=True, displayFormat="dd/MM/yyyy")
         for w in (self.date_from, self.date_to):
-            w.setEnabled(False)  # chưa có thiết bị thì chưa chọn ngày
-            w.setSpecialValueText("—")  # hiện gạch ngang thay vì 01/01/2000 khi chưa có ngày
+            w.setEnabled(False)  # no device yet, so no days to pick
+            w.setSpecialValueText("—")  # show a dash instead of 01/01/2000 while there is no date
             w.setDate(w.minimumDate())
         self.btn_load = QPushButton("Nạp dữ liệu")
         self.btn_load.setObjectName("primary")
@@ -85,7 +85,7 @@ class LoadPage(QWidget):
         left.addSpacing(4)
         left.addWidget(self.btn_load)
 
-        # --- tiến trình và báo cáo ---
+        # --- progress and report ---
         self.progress = QProgressBar()
         self.progress.setVisible(False)
         self.status = QLabel("")
@@ -116,7 +116,7 @@ class LoadPage(QWidget):
         right.addWidget(report_title)
         right.addWidget(self.report_view, 1)
 
-        # bước 2: đã chọn folder, chờ chọn thiết bị và ngày
+        # step 2: folder chosen, waiting for device and days
         self.hint = EmptyState("empty-list", "Chọn thiết bị và khoảng ngày",
                                "Chọn ở khung bên trái, rồi bấm “Nạp dữ liệu”.")
         self.right_stack = QStackedWidget()
@@ -139,7 +139,7 @@ class LoadPage(QWidget):
         wl.addWidget(self.cards_box)
         wl.addLayout(body, 1)
 
-        # bước 1: mới mở app, chỉ có việc chọn nguồn log
+        # step 1: app just opened, the only action is choosing a log source
         self.welcome = EmptyState(
             "empty-folder", "Chọn folder chứa file log",
             "App sẽ liệt kê các thiết bị và ngày có trong folder.",
@@ -156,10 +156,10 @@ class LoadPage(QWidget):
 
     @property
     def started(self) -> bool:
-        """Đã chọn nguồn log (qua bước chào)."""
+        """A log source has been chosen (past the welcome step)."""
         return self.stage.currentIndex() == 1
 
-    # ---------- chọn nguồn ----------
+    # ---------- source ----------
     def choose_folder(self) -> None:
         folder = QFileDialog.getExistingDirectory(self, "Chọn folder chứa file log")
         if folder:
@@ -200,11 +200,11 @@ class LoadPage(QWidget):
         paths, _ = QFileDialog.getOpenFileNames(self, "Chọn file log", "", "File CSV (*.csv)")
         if paths:
             self.folder_label.setText(f"{len(paths)} file chọn lẻ")
-            self.left_panel.setVisible(False)  # file lẻ thì không cần chọn thiết bị, ngày
+            self.left_panel.setVisible(False)  # single files: no device or day selection needed
             self.stage.setCurrentIndex(1)
             self.start_load([parse_log_filename(p) for p in paths])
 
-    # ---------- nạp ----------
+    # ---------- loading ----------
     def load_selected(self) -> None:
         item = self.dev_list.currentItem()
         if item is None:
@@ -226,7 +226,7 @@ class LoadPage(QWidget):
         self.progress.setValue(0)
         self.progress.setVisible(True)
         self.status.setText("Đang nạp…")
-        log.info("Bắt đầu nạp %d file: %s", len(files), ", ".join(f.path.name for f in files))
+        log.info("Loading %d files: %s", len(files), ", ".join(f.path.name for f in files))
         self._t0 = time.perf_counter()
         self._worker = LoadWorker(files, self.book)
         self._worker.progress.connect(self._on_progress)
@@ -246,14 +246,14 @@ class LoadPage(QWidget):
         self.report_model.set_frame(vm.report_frame(s))
         self.report_view.resizeColumnsToContents()
         self.report_view.horizontalHeader().setSectionResizeMode(len(vm.REPORT_HEADERS) - 1, QHeaderView.Stretch)
-        log.info("Nạp xong %d file trong %.1f s: đọc %d dòng, loại %d / %d dòng, %d file lỗi",
+        log.info("Loaded %d files in %.1f s: read %d rows, rejected %d / %d rows, %d unreadable files",
                  len(s.reports), time.perf_counter() - self._t0, s.read_total, s.rejected_total,
                  s.data_lines, summary.failed)
         for r in s.reports:
             if r.parsed is None:
-                log.warning("Không đọc được %s: %s", r.info.path, r.error)
+                log.warning("Cannot read %s: %s", r.info.path, r.error)
             elif r.parsed.rejected:
-                log.warning("%s: loại %d dòng %s", r.info.path.name, len(r.parsed.rejected),
+                log.warning("%s: rejected %d rows %s", r.info.path.name, len(r.parsed.rejected),
                             dict(r.parsed.rejected_by_reason()))
         self.status.setText(summary.status_text)
         self._fill_cards(summary)
@@ -263,13 +263,13 @@ class LoadPage(QWidget):
     def _fill_cards(self, summary: vm.LoadSummary) -> None:
         for key, text in summary.cards.items():
             self.cards[key].setText(text)
-        warn = self.cards["rejected"]  # có dòng bị loại thì tô màu cảnh báo
+        warn = self.cards["rejected"]  # rejected rows: highlight with the warning colour
         warn.setObjectName("cardValueWarn" if summary.rejected else "cardValue")
         warn.style().unpolish(warn)
         warn.style().polish(warn)
 
     def _on_failed(self, tb: str) -> None:
-        log.error("Nạp dữ liệu bị lỗi\n%s", tb)
+        log.error("Loading failed\n%s", tb)
         self.progress.setVisible(False)
         self.btn_load.setEnabled(True)
         self.status.setText("Nạp dữ liệu bị lỗi.")

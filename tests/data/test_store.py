@@ -1,4 +1,4 @@
-"""Kho dữ liệu: ghép nhiều file, nhiều ngày; báo cáo file lỗi; không đụng file nguồn (SPEC R1)."""
+"""Data store: merges files and days; reports broken files; never touches source files (SPEC R1)."""
 
 import pandas as pd
 
@@ -8,7 +8,7 @@ from aps_log_analyzer.data.store import UNKNOWN_SERIAL, DataStore
 
 def test_store_concatenates_days(sample_day1, sample_day2):
     s = DataStore()
-    s.load([sample_day2, sample_day1])  # thứ tự nạp không quan trọng
+    s.load([sample_day2, sample_day1])  # load order does not matter
     df = s.table("APS-000346", "APU Stat 10s", "APU 1")
     assert len(df) == 9168 + 5814
     assert df["time"].is_monotonic_increasing
@@ -22,7 +22,7 @@ def test_store_keeps_duplicate_timestamps(sample_day1):
     s = DataStore()
     s.load([sample_day1])
     df = s.table("APS-000346", "APU Stat 10s", "APU 1")
-    assert df["time"].duplicated().sum() == 457  # đã kiểm chứng trên file mẫu
+    assert df["time"].duplicated().sum() == 457  # verified on the sample files
 
 
 def test_store_reports_broken_file(tmp_path):
@@ -45,7 +45,7 @@ def test_store_unknown_serial(tmp_path, sample_day1):
 
 
 def test_load_does_not_touch_source_files(tmp_path):
-    """SPEC R1: app chỉ đọc, nội dung và thời gian sửa của file nguồn giữ nguyên sau khi nạp."""
+    """SPEC R1: the app only reads; content and modification time of source files are unchanged after loading."""
     import os
     import shutil
     src = os.path.join(os.path.dirname(__file__), "..", "..", "samples")

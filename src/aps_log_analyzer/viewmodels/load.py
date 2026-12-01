@@ -1,4 +1,4 @@
-"""Logic màn hình Nạp dữ liệu và khối 'Đang xem' ở thanh bên: chữ hiển thị, báo cáo từng file. Không dùng Qt."""
+"""Load screen and sidebar "Đang xem" box logic: display texts and the per-file report. No Qt."""
 
 from __future__ import annotations
 
@@ -23,13 +23,13 @@ def folder_text(folder: str | Path, n_files: int, n_devices: int, n_unknown: int
 
 
 def days_text(days: list[date]) -> str:
-    """'2 ngày: 10/08, 11/08' (liệt kê tối đa 31 ngày)."""
+    """'2 ngày: 10/08, 11/08' (lists at most 31 days)."""
     shown = ", ".join(d.strftime("%d/%m") for d in days[:MAX_DAYS_LISTED])
     return f"{len(days)} ngày: {shown}{' …' if len(days) > MAX_DAYS_LISTED else ''}"
 
 
 def report_frame(store: DataStore) -> pd.DataFrame:
-    """Bảng 'Chi tiết từng file': số dòng đọc được, bị loại và lý do."""
+    """'Chi tiết từng file' table: rows read, rows rejected and reasons."""
     rows = []
     for r in store.reports:
         p = r.parsed
@@ -44,7 +44,7 @@ def report_frame(store: DataStore) -> pd.DataFrame:
 
 @dataclass(frozen=True)
 class LoadSummary:
-    """Các con số và câu chữ hiện sau khi nạp xong."""
+    """Numbers and texts shown after loading."""
 
     files: int
     failed: int
@@ -77,7 +77,7 @@ class LoadSummary:
 
     @property
     def cards(self) -> dict[str, str]:
-        """Nội dung 5 thẻ số liệu, theo khóa của thẻ."""
+        """Text of the 5 stat cards, by card key."""
         return {"device": self.serials or "–", "range": self.range_text or "–", "read": f"{self.read:,}",
                 "rejected": f"{self.rejected:,}", "events": f"{self.events:,}"}
 

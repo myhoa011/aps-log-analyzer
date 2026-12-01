@@ -1,4 +1,4 @@
-"""Một yêu cầu xuất bảng: dữ liệu và thông tin kèm theo, dựng ở luồng giao diện, ghi file ở luồng nền."""
+"""One table export request: data plus metadata, built on the UI thread, written in the background."""
 
 from __future__ import annotations
 
@@ -14,14 +14,14 @@ class ExportJob:
     df: pd.DataFrame
     headers: dict[str, str]
     sheet: str
-    name: str  # tên file gợi ý, chưa có đuôi
+    name: str  # suggested file name, without extension
     info: dict[str, str] = field(default_factory=dict)
-    noun: str = "dòng"  # dùng trong thông báo: "Đã lưu 1,234 dòng"
+    noun: str = "dòng"  # used in messages: "Đã lưu 1,234 dòng"
 
     @property
     def rows(self) -> int:
         return len(self.df)
 
     def write(self, path):
-        """Ghi ra .xlsx hoặc .csv theo đuôi file."""
+        """Write .xlsx or .csv depending on the extension."""
         return export_table(self.df, path, self.headers, self.sheet, self.info)

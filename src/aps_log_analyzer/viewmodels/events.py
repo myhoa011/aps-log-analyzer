@@ -1,4 +1,4 @@
-"""Logic màn hình Sự kiện: lọc, đếm số trên các nút, chuẩn bị xuất file. Không dùng Qt."""
+"""Events screen logic: filtering, chip counts, export preparation. No Qt."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from aps_log_analyzer.viewmodels.export_job import ExportJob
 
 HEADERS = {TIME_COL: "Thời điểm", "system": "System", "kind": "Loại", "action": "Diễn biến",
            "code": "Mã", "text": "Mô tả"}
-KINDS = (E.ERROR, E.WARNING, E.STATE)  # thứ tự các nút Loại
+KINDS = (E.ERROR, E.WARNING, E.STATE)  # order of the kind buttons
 
 
 def empty_frame() -> pd.DataFrame:
@@ -22,7 +22,7 @@ def empty_frame() -> pd.DataFrame:
 
 
 def systems_of(ev: pd.DataFrame | None) -> list[str]:
-    """Các System có sự kiện, APS đứng đầu."""
+    """Systems that have events, APS first."""
     if ev is None or ev.empty:
         return []
     return sorted(ev["system"].unique(), key=lambda x: (x != "APS", x))
@@ -36,17 +36,17 @@ def extent(ev: pd.DataFrame | None) -> tuple[pd.Timestamp | None, pd.Timestamp |
 
 @dataclass
 class EventFilter:
-    """Bộ lọc đang chọn trên màn hình. kinds / systems = None nghĩa là không lọc theo mục đó."""
+    """Filter chosen on the screen. kinds / systems = None means no filtering on that field."""
 
     lo: pd.Timestamp | None = None
     hi: pd.Timestamp | None = None
     search: str = ""
     kinds: Collection[str] | None = None
     systems: Collection[str] | None = None
-    hide_initial: bool = False  # ẩn dòng 'Đang có' / 'Ban đầu'
+    hide_initial: bool = False  # hide 'Đang có' / 'Ban đầu' rows (state at file start)
 
     def base_mask(self, ev: pd.DataFrame) -> pd.Series:
-        """Điều kiện chung (thời gian, tìm, tình trạng đầu file), chưa tính Loại và System."""
+        """Common conditions (time, search, initial state), not yet kinds and Systems."""
         m = pd.Series(True, index=ev.index)
         if self.lo is not None and self.hi is not None:
             m &= ev[TIME_COL].between(self.lo, self.hi)
@@ -66,9 +66,9 @@ class EventFilter:
         return ev[self.base_mask(ev) & self._in(ev, "kind", self.kinds) & self._in(ev, "system", self.systems)]
 
     def counts(self, ev: pd.DataFrame) -> tuple[dict[str, int], dict[str, int]]:
-        """Số trên mỗi nút = số sự kiện sẽ hiện nếu bật nút đó (theo các bộ lọc còn lại).
+        """Number on each chip = events that would show if that chip were on (given the other filters).
 
-        Trả về (theo Loại, theo System).
+        Returns (per kind, per System).
         """
         base = self.base_mask(ev)
         by_kind = ev[base & self._in(ev, "system", self.systems)]["kind"].value_counts()
@@ -76,7 +76,7 @@ class EventFilter:
         return ({k: int(v) for k, v in by_kind.items()}, {s: int(v) for s, v in by_sys.items()})
 
     def describe(self) -> dict[str, str]:
-        """Bộ lọc dạng chữ, ghi vào sheet 'Thông tin' khi xuất."""
+        """The filter as text, written to the 'Thông tin' sheet on export."""
         return {"Khoảng thời gian": f"{self.lo:%d/%m/%Y %H:%M:%S} → {self.hi:%d/%m/%Y %H:%M:%S}"
                 if self.lo is not None and self.hi is not None else "",
                 "Loại": ", ".join(self.kinds) if self.kinds is not None else "Tất cả",
@@ -90,7 +90,7 @@ def count_text(shown: int, total: int) -> str:
 
 
 def export_job(shown: pd.DataFrame, serial: str, flt: EventFilter) -> ExportJob:
-    """Xuất đúng danh sách đang hiện (theo bộ lọc và thứ tự sắp xếp)."""
+    """Export exactly the list being shown (filters and sort order)."""
     info = {"Thiết bị": serial, **flt.describe(), "Số sự kiện": f"{len(shown):,}"}
     tag = range_tag(shown[TIME_COL].min(), shown[TIME_COL].max()) if len(shown) else ""
     return ExportJob(shown.copy(), HEADERS, "Sự kiện", f"{serial}_SuKien_{tag}", info, noun="sự kiện")

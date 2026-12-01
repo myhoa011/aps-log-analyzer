@@ -1,4 +1,4 @@
-"""Tìm đoạn vi phạm ngưỡng (SPEC R7)."""
+"""Threshold violation segments (SPEC R7)."""
 
 import numpy as np
 import pandas as pd

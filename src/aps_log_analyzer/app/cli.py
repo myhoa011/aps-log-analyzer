@@ -1,4 +1,4 @@
-"""Script dòng lệnh để kiểm tra lớp dữ liệu trước khi có giao diện.
+"""Command-line checks of the data layer (no UI).
 
     python -m aps_log_analyzer.app.cli summary samples
     python -m aps_log_analyzer.app.cli events samples --serial APS-000346 --from 2026-08-11 --to 2026-08-11
@@ -27,10 +27,10 @@ def _load(args) -> tuple[DataStore, str]:
     files, unknown = scan_folder(args.folder)
     devs = devices(files)
     if not devs:
-        sys.exit(f"Không tìm thấy file log có tên đúng mẫu trong {args.folder}")
+        sys.exit(f"No log files with a recognised name in {args.folder}")
     serial = args.serial or next(iter(devs))
     if serial not in devs:
-        sys.exit(f"Không có thiết bị {serial}. Có: {', '.join(devs)}")
+        sys.exit(f"No device {serial}. Available: {', '.join(devs)}")
     days = devs[serial]
     first = date.fromisoformat(args.date_from) if args.date_from else days[0]
     last = date.fromisoformat(args.date_to) if args.date_to else days[-1]
@@ -38,11 +38,11 @@ def _load(args) -> tuple[DataStore, str]:
     store = DataStore()
     t0 = time.perf_counter()
     store.load(chosen, progress=lambda i, n, f: print(f"  [{i}/{n}] {f.path.name}", file=sys.stderr))
-    print(f"Thiết bị {serial}, {first} → {last}: {len(chosen)} file, "
-          f"đọc {store.read_total:,} dòng, loại {store.rejected_total:,} dòng, "
-          f"{time.perf_counter() - t0:.1f} giây", file=sys.stderr)
+    print(f"Device {serial}, {first} -> {last}: {len(chosen)} files, "
+          f"read {store.read_total:,} rows, rejected {store.rejected_total:,} rows, "
+          f"{time.perf_counter() - t0:.1f} s", file=sys.stderr)
     if unknown:
-        print(f"Bỏ qua {len(unknown)} file .csv có tên sai mẫu", file=sys.stderr)
+        print(f"Skipped {len(unknown)} .csv files with unrecognised names", file=sys.stderr)
     return store, serial
 
 
@@ -50,18 +50,18 @@ def cmd_summary(args) -> None:
     store, serial = _load(args)
     for r in store.reports:
         if r.parsed is None:
-            print(f"{r.info.path.name}: LỖI {r.error}")
+            print(f"{r.info.path.name}: ERROR {r.error}")
             continue
         p = r.parsed
-        print(f"{r.info.path.name}: encoding {p.encoding}, {p.data_lines:,} dòng dữ liệu, "
-              f"đọc {p.read_total:,}, loại {len(p.rejected):,}")
+        print(f"{r.info.path.name}: encoding {p.encoding}, {p.data_lines:,} data lines, "
+              f"read {p.read_total:,}, rejected {len(p.rejected):,}")
         for reason, n in p.rejected_by_reason().items():
-            print(f"    loại {n:,}: {reason}")
+            print(f"    rejected {n:,}: {reason}")
         for w in p.warnings:
-            print(f"    cảnh báo: {w}")
+            print(f"    warning: {w}")
     rows = [(lt, sy, len(store.table(serial, lt, sy)))
             for lt in store.log_types(serial) for sy in store.systems(serial, lt)]
-    print(pd.DataFrame(rows, columns=["Log Type", "System", "Số dòng"]).to_string(index=False))
+    print(pd.DataFrame(rows, columns=["Log Type", "System", "Rows"]).to_string(index=False))
 
 
 def cmd_events(args) -> None:
@@ -77,7 +77,7 @@ def cmd_events(args) -> None:
         ev = ev[ev["system"].isin(args.system)]
     with pd.option_context("display.max_rows", None, "display.width", 200, "display.max_colwidth", 80):
         print(ev.assign(time=ev["time"].dt.strftime("%Y-%m-%d %H:%M:%S.%f").str[:-3]).to_string(index=False))
-    print(f"\n{len(ev):,} sự kiện", file=sys.stderr)
+    print(f"\n{len(ev):,} events", file=sys.stderr)
 
 
 def cmd_thresholds(args) -> None:
@@ -88,7 +88,7 @@ def cmd_thresholds(args) -> None:
             for sy in store.systems(serial, lt):
                 v = violations(store.table(serial, lt, sy), thr)
                 print(f"{lt} | {sy} | {thr.parameter} {thr.op} {thr.value:g} "
-                      f"(kéo dài ≥ {thr.min_duration_s:g} s): {len(v)} đoạn vi phạm")
+                      f"(lasting >= {thr.min_duration_s:g} s): {len(v)} violating segments")
                 if len(v):
                     print(v.to_string(index=False))
 
@@ -107,10 +107,10 @@ def main(argv: list[str] | None = None) -> None:
         p.add_argument("--to", dest="date_to", help="YYYY-MM-DD")
         p.set_defaults(fn=fn)
         if name == "events":
-            p.add_argument("--start", help="Thời điểm bắt đầu, ví dụ '2026-08-11 13:29'")
-            p.add_argument("--end", help="Thời điểm kết thúc")
+            p.add_argument("--start", help="Start time, e.g. '2026-08-11 13:29'")
+            p.add_argument("--end", help="End time")
             p.add_argument("--kind", nargs="+", choices=["Trạng thái", "Lỗi", "Cảnh báo"])
-            p.add_argument("--system", nargs="+", help="Ví dụ: APS 'APU 1'")
+            p.add_argument("--system", nargs="+", help="E.g. APS 'APU 1'")
     args = ap.parse_args(argv)
     args.fn(args)
 

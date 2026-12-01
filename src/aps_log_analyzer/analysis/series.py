@@ -1,10 +1,10 @@
-"""Chuẩn bị dữ liệu để vẽ (không phụ thuộc giao diện, kiểm thử được).
+"""Prepare data for plotting (UI independent, testable).
 
-- Trục x là số giây (float). Thời điểm trong log là giờ Việt Nam, không có múi giờ, nên quy đổi
-  coi như UTC để không bị lệch giờ khi hiển thị.
-- Log định kỳ (10s, 60s): ngắt đường ở khoảng trống lớn hơn 3 lần chu kỳ ghi (SPEC R5).
-- Log ghi khi thay đổi (Trig): vẽ bậc thang, giữ giá trị tới bản ghi kế tiếp (SPEC R5).
-- Trục 'chỉ ban ngày' (bỏ 18:00 → 06:00) nằm ở analysis/day_window.py.
+- The x axis is seconds (float). Log timestamps are Vietnam local time without a time zone, so they are
+  treated as UTC to avoid any shift when displayed.
+- Periodic logs (10s, 60s): break the line at gaps longer than 3x the logging period (SPEC R5).
+- Change-triggered logs (Trig): draw steps, holding each value until the next record (SPEC R5).
+- The daytime-only axis (hide 18:00 -> 06:00) lives in analysis/day_window.py.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ GAP_FACTOR = 3.0
 
 
 def to_seconds(t: pd.Series | np.ndarray) -> np.ndarray:
-    """datetime64 -> giây kể từ 1970-01-01 (giờ trong log, không đổi múi giờ)."""
+    """datetime64 -> seconds since 1970-01-01 (log local time, no time zone conversion)."""
     a = np.asarray(t, dtype="datetime64[ms]")
     return a.astype("int64") / 1000.0
 
@@ -31,7 +31,7 @@ def is_trig(log_type: str) -> bool:
 
 
 def nominal_period(log_type: str) -> float | None:
-    """Chu kỳ ghi theo tên Log Type ('APU Stat 10s' -> 10). None nếu là log ghi khi thay đổi."""
+    """Logging period from the Log Type name ('APU Stat 10s' -> 10). None for change-triggered logs."""
     last = log_type.strip().split()[-1].lower()
     if last.endswith("s") and last[:-1].isdigit():
         return float(last[:-1])
@@ -39,7 +39,7 @@ def nominal_period(log_type: str) -> float | None:
 
 
 def break_gaps(x: np.ndarray, y: np.ndarray, max_gap: float) -> tuple[np.ndarray, np.ndarray]:
-    """Chèn NaN vào chỗ hai điểm liên tiếp cách nhau hơn max_gap, để đường không nối qua."""
+    """Insert NaN where two consecutive points are more than max_gap apart so the line is not joined."""
     if len(x) < 2:
         return x, y
     gaps = np.flatnonzero(np.diff(x) > max_gap)
@@ -51,7 +51,7 @@ def break_gaps(x: np.ndarray, y: np.ndarray, max_gap: float) -> tuple[np.ndarray
 
 
 def to_steps(x: np.ndarray, y: np.ndarray, end: float | None = None) -> tuple[np.ndarray, np.ndarray]:
-    """Bậc thang: giữ y[i] từ x[i] tới x[i+1]. Điểm cuối kéo tới `end` nếu có."""
+    """Steps: hold y[i] from x[i] to x[i+1]. The last point extends to `end` if given."""
     n = len(x)
     if n == 0:
         return x, y
@@ -70,7 +70,7 @@ def to_steps(x: np.ndarray, y: np.ndarray, end: float | None = None) -> tuple[np
 
 def series_xy(df: pd.DataFrame, column: str, log_type: str, time_col: str = "time",
               end: float | None = None) -> tuple[np.ndarray, np.ndarray]:
-    """x (giây), y sẵn sàng để vẽ, đã xử lý khoảng trống hoặc bậc thang theo loại log."""
+    """x (seconds), y ready to plot, with gaps or steps handled according to the log type."""
     x = to_seconds(df[time_col])
     y = df[column].to_numpy(dtype="float64")
     ok = ~np.isnan(y)
@@ -84,12 +84,12 @@ def series_xy(df: pd.DataFrame, column: str, log_type: str, time_col: str = "tim
 
 
 def time_of_day(x: np.ndarray) -> np.ndarray:
-    """Giờ trong ngày (0–24) để chồng các ngày lên nhau (SPEC R6)."""
+    """Hour of day (0-24) used to overlay days (SPEC R6)."""
     return (x - np.floor(x / DAY) * DAY) / 3600.0
 
 
 def nearest_value(x: np.ndarray, y: np.ndarray, at: float) -> float | None:
-    """Giá trị tại vị trí con trỏ: điểm gần nhất phía trước (đúng với cả bậc thang)."""
+    """Value at the cursor: the nearest point at or before it (also correct for steps)."""
     if len(x) == 0:
         return None
     i = int(np.searchsorted(x, at, side="right")) - 1

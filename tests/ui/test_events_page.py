@@ -1,4 +1,4 @@
-"""Trang Sự kiện: nối bộ lọc trên màn hình với view model."""
+"""Events page: screen filters wired to the view model."""
 
 from aps_log_analyzer.analysis import events as E
 
@@ -23,11 +23,11 @@ def test_events_period_and_reset(win):
     t = ep.time
     total = len(ep.all["APS-000346"])
     assert [t.period.itemText(i) for i in range(t.period.count())] == ["Toàn bộ", "Ngày 10/08", "Ngày 11/08", "Tùy chọn"]
-    t.period.setCurrentIndex(2)  # chỉ ngày 11/08
+    t.period.setCurrentIndex(2)  # only 11/08
     assert set(ep.model.frame["time"].dt.day) == {11}
     assert t.from_date.date().toString("dd/MM/yyyy") == "11/08/2026"
     assert t.from_time.time().toString("HH:mm:ss") == "00:00:00"
-    ep.search.setText("78")  # tìm theo mã
+    ep.search.setText("78")  # search by code
     assert set(ep.model.frame["code"]) == {78}
     assert ep.kind_boxes[E.ERROR].text().startswith("Lỗi  ")
     ep.btn_reset.click()

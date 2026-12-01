@@ -1,4 +1,4 @@
-"""Phần giao diện dùng chung khi xuất file: hỏi chỗ lưu, chạy ở luồng nền, báo đã lưu ở đâu (SPEC R8)."""
+"""Shared export UI: ask where to save, write in the background, report where the file went (SPEC R8)."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ def settings() -> QSettings:
 
 
 def ask_save_path(parent: QWidget, default_name: str, kinds: tuple[str, ...] = ("xlsx", "csv")) -> Path | None:
-    """Hộp thoại Lưu file; nhớ folder lần trước. Định dạng theo đuôi file hoặc theo loại đã chọn trong hộp thoại."""
+    """Save dialog that remembers the last folder. Format follows the extension or the filter chosen."""
     st = settings()
     last = st.value("export_dir", str(Path.home() / "Documents"))
     start = str(Path(last) / f"{safe_filename(default_name)}.{kinds[0]}")
@@ -42,7 +42,7 @@ def ask_save_path(parent: QWidget, default_name: str, kinds: tuple[str, ...] = (
 
 
 def explain_error(parent: QWidget, path: Path, tb: str) -> None:
-    log.error("Lỗi khi lưu %s\n%s", path, tb)
+    log.error("Failed to save %s\n%s", path, tb)
     if "PermissionError" in tb:
         msg = (f"Không ghi được file:\n{path}\n\nFile có thể đang mở trong Excel hoặc folder không cho ghi. "
                "Hãy đóng file rồi thử lại, hoặc lưu vào chỗ khác.")
@@ -53,7 +53,7 @@ def explain_error(parent: QWidget, path: Path, tb: str) -> None:
 
 def open_path(path: Path) -> None:
     if sys.platform == "win32":
-        os.startfile(str(path))  # noqa: S606 - mở bằng ứng dụng mặc định của Windows
+        os.startfile(str(path))  # noqa: S606 - open with the Windows default application
     else:
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(path)))
 
@@ -66,7 +66,7 @@ def reveal_in_folder(path: Path) -> None:
 
 
 def show_saved(parent: QWidget, path: Path, detail: str = "") -> None:
-    log.info("Đã lưu %s %s", path, detail)
+    log.info("Saved %s %s", path, detail)
     box = QMessageBox(parent)
     box.setIcon(QMessageBox.Information)
     box.setWindowTitle("Đã lưu file")
@@ -83,7 +83,7 @@ def show_saved(parent: QWidget, path: Path, detail: str = "") -> None:
 
 
 def run_export(parent: QWidget, job: ExportJob, kinds: tuple[str, ...] = ("xlsx", "csv")) -> Path | None:
-    """Toàn bộ luồng xuất một bảng: hỏi chỗ lưu → ghi ở luồng nền → báo kết quả. Trả về đường dẫn nếu đã lưu."""
+    """Whole export flow for one table: ask where to save -> write in the background -> report. Returns the path if saved."""
     if job.rows == 0:
         QMessageBox.information(parent, "Không có dữ liệu", "Bảng đang trống, không có gì để xuất.")
         return None

@@ -1,7 +1,7 @@
-"""Nhật ký lỗi của chính app (SPEC R10): %LOCALAPPDATA%\\APSLogAnalyzer\\logs\\app.log.
+"""The app's own error log (SPEC R10): %LOCALAPPDATA%\\APSLogAnalyzer\\logs\\app.log.
 
-Ghi: lúc khởi động (phiên bản, máy), mỗi lần nạp (số file, số dòng, thời gian nạp), file đọc lỗi, lỗi khi xuất,
-cảnh báo của Qt và mọi lỗi không bắt được. Giữ tối đa 5 file x 1 MB, file cũ tự xóa.
+Records: startup (version, machine), every load (files, rows, load time), unreadable files, export errors,
+Qt warnings and every uncaught exception. Keeps at most 5 files x 1 MB; older files are deleted.
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ def log_file() -> Path:
 
 
 def setup_logging() -> Path:
-    """Bật ghi nhật ký ra file và bắt mọi lỗi chưa xử lý. Gọi một lần khi app khởi động."""
+    """Log to file and catch every unhandled exception. Call once at startup."""
     global _handler
     path = log_file()
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -42,13 +42,13 @@ def setup_logging() -> Path:
         root.addHandler(_handler)
     sys.excepthook = _excepthook
     threading.excepthook = lambda a: _excepthook(a.exc_type, a.exc_value, a.exc_traceback)
-    log.info("Khởi động APS Log Analyzer %s | Python %s | %s | đóng gói: %s", __version__,
+    log.info("Starting APS Log Analyzer %s | Python %s | %s | frozen: %s", __version__,
              platform.python_version(), platform.platform(), bool(getattr(sys, "frozen", False)))
     return path
 
 
 def install_qt_logging() -> None:
-    """Chuyển cảnh báo của Qt (vd setGeometry) vào nhật ký thay vì in ra console."""
+    """Route Qt warnings (e.g. setGeometry) to the log instead of the console."""
     from PySide6.QtCore import QtMsgType, qInstallMessageHandler
 
     levels = {QtMsgType.QtDebugMsg: logging.DEBUG, QtMsgType.QtInfoMsg: logging.INFO,
@@ -62,12 +62,12 @@ def _excepthook(exc_type, exc, tb) -> None:
     if issubclass(exc_type, KeyboardInterrupt):
         sys.__excepthook__(exc_type, exc, tb)
         return
-    log.critical("Lỗi không xử lý được", exc_info=(exc_type, exc, tb))
-    try:  # báo cho người dùng, app vẫn chạy tiếp
+    log.critical("Unhandled exception", exc_info=(exc_type, exc, tb))
+    try:  # tell the user; the app keeps running
         from PySide6.QtWidgets import QApplication, QMessageBox
         if QApplication.instance() is not None:
             QMessageBox.critical(None, "Có lỗi xảy ra",
                                  f"App gặp lỗi: {exc}\n\nChi tiết đã ghi vào:\n{log_file()}\n\n"
                                  "Bạn có thể tiếp tục dùng; nếu lỗi lặp lại, hãy gửi file này cho người hỗ trợ.")
-    except Exception:  # noqa: BLE001 - đang xử lý lỗi, không để lỗi chồng lỗi
+    except Exception:  # noqa: BLE001 - already handling an error, never raise a second one
         pass

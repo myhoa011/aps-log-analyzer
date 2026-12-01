@@ -1,4 +1,4 @@
-"""Fixture cho test giao diện (Qt offscreen, không cần màn hình)."""
+"""Fixtures for UI tests (Qt offscreen, no screen needed)."""
 
 import os
 import time
@@ -23,21 +23,21 @@ def app() -> QApplication:
 
 @pytest.fixture(scope="module")
 def loaded(app) -> MainWindow:
-    """Cửa sổ nạp mẫu thật bằng nút 'Nạp dữ liệu' (luồng nền), dùng cho test luồng nạp."""
+    """Window loaded for real with the 'Nạp dữ liệu' button (background thread), for the load flow tests."""
     win = MainWindow()
     win.load_page.set_folder(SAMPLES)
     win.load_page.btn_load.click()
     t0 = time.perf_counter()
     while win.result is None and time.perf_counter() - t0 < 60:
-        app.processEvents()  # vòng lặp giao diện vẫn chạy trong lúc nạp
+        app.processEvents()  # the UI event loop keeps running while loading
         time.sleep(0.01)
-    assert win.result is not None, "Nạp dữ liệu quá 60 giây"
+    assert win.result is not None, "Loading took more than 60 s"
     return win
 
 
 @pytest.fixture(scope="module")
 def win(app, loaded_store, loaded_events) -> MainWindow:
-    """Cửa sổ đã có dữ liệu mẫu (dùng lại dữ liệu nạp sẵn của cả lượt test, nhanh hơn nạp lại)."""
+    """Window filled with the sample data (reuses the session's loaded data, faster than reloading)."""
     w = MainWindow()
     w.resize(1400, 900)
     w.show()

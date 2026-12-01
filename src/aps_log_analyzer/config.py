@@ -1,4 +1,4 @@
-"""Đường dẫn tới thư mục config, chạy được cả khi chạy từ mã nguồn lẫn khi đóng gói PyInstaller."""
+"""Path to the config folder, both when running from source and from a PyInstaller build."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from pathlib import Path
 
 
 def config_dir() -> Path:
-    if getattr(sys, "frozen", False):  # PyInstaller: config nằm cạnh file .exe
+    if getattr(sys, "frozen", False):  # PyInstaller: config sits next to the .exe
         return Path(sys.executable).resolve().parent / "config"
     return Path(__file__).resolve().parents[2] / "config"
 
@@ -18,5 +18,5 @@ def load_json(name: str) -> dict:
 
 
 def param_name(header: str) -> str:
-    """Tên thông số từ tên cột trong log: bỏ phần đơn vị sau dấu '/'. Ví dụ 'Riso34/kO' -> 'Riso34'."""
+    """Parameter name from a log column header: drop the unit after '/'. E.g. 'Riso34/kO' -> 'Riso34'."""
     return header.split("/", 1)[0].strip()

@@ -1,9 +1,9 @@
-"""Xuất bảng ra CSV và XLSX (SPEC R8).
+"""Export tables to CSV and XLSX (SPEC R8).
 
-- Số giữ nguyên giá trị như file gốc, không làm tròn: CSV ghi dạng ngắn nhất đọc lại ra đúng số đó,
-  XLSX ghi số thực (Excel lưu đủ 15 chữ số).
-- Cột thời gian ghi tới mili giây.
-- XLSX: mỗi sheet tối đa 1.048.575 dòng dữ liệu (cộng 1 dòng tiêu đề = giới hạn của Excel), quá thì sang sheet mới.
+- Numbers keep their original value, never rounded: CSV writes the shortest text that reads back to the
+  same number, XLSX stores floats (Excel keeps 15 significant digits).
+- Time columns are written to the millisecond.
+- XLSX: at most 1,048,575 data rows per sheet (plus 1 header row = Excel's limit); more rows go to a new sheet.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ import pandas as pd
 from aps_log_analyzer.export.naming import sheet_title
 
 EXCEL_MAX_ROWS = 1_048_576
-CSV_SEP = ";"  # giống file log gốc; dấu thập phân là dấu chấm
+CSV_SEP = ";"  # same as the original log; decimal point is '.'
 TIME_FMT_EXCEL = "dd/mm/yyyy hh:mm:ss.000"
 
 
@@ -27,7 +27,7 @@ def _number_text(v: float) -> str:
         return ""
     if v.is_integer() and abs(v) < 1e15:
         return str(int(v))
-    return repr(v)  # dạng ngắn nhất đọc lại ra đúng số, vd 382.1751, 7.822129e-05
+    return repr(v)  # shortest text that reads back exactly, e.g. 382.1751, 7.822129e-05
 
 
 def _text_column(s: pd.Series) -> pd.Series:
@@ -40,7 +40,7 @@ def _text_column(s: pd.Series) -> pd.Series:
 
 
 def export_csv(df: pd.DataFrame, path: str | Path, headers: dict[str, str] | None = None) -> Path:
-    """Ghi CSV UTF-8 (có BOM để Excel đọc đúng tiếng Việt), phân cách ';', thập phân '.'."""
+    """Write UTF-8 CSV (with BOM so Excel reads Vietnamese correctly), ';' separator, '.' decimal point."""
     path = Path(path)
     headers = headers or {}
     out = pd.DataFrame({headers.get(c, str(c)): _text_column(df[c]) for c in df.columns})
@@ -65,9 +65,9 @@ def _cell_value(v):
 def export_xlsx(df: pd.DataFrame, path: str | Path, headers: dict[str, str] | None = None,
                 sheet: str = "Dữ liệu", info: dict[str, str] | None = None,
                 max_rows: int = EXCEL_MAX_ROWS) -> tuple[Path, int]:
-    """Ghi XLSX, tách sheet khi vượt giới hạn dòng. info: thêm sheet 'Thông tin' (thiết bị, khoảng thời gian…).
+    """Write XLSX, splitting sheets past the row limit. info: adds a 'Thông tin' sheet (device, time range…).
 
-    Trả về (đường dẫn, số sheet dữ liệu).
+    Returns (path, number of data sheets).
     """
     from openpyxl import Workbook
     from openpyxl.cell import WriteOnlyCell
@@ -85,7 +85,7 @@ def export_xlsx(df: pd.DataFrame, path: str | Path, headers: dict[str, str] | No
     wb = Workbook(write_only=True)
     head_font = Font(bold=True, color="FFFFFF")
     head_fill = PatternFill("solid", fgColor="1F3864")
-    # Đổi cột thời gian sang datetime của Python một lần (nhanh hơn đổi từng ô)
+    # Convert time columns to Python datetimes once (faster than per cell)
     data = []
     for c, t in zip(cols, is_time):
         if t:
@@ -129,7 +129,7 @@ def export_xlsx(df: pd.DataFrame, path: str | Path, headers: dict[str, str] | No
 
 def export_table(df: pd.DataFrame, path: str | Path, headers: dict[str, str] | None = None,
                  sheet: str = "Dữ liệu", info: dict[str, str] | None = None) -> Path:
-    """Chọn định dạng theo đuôi file (.csv hoặc .xlsx)."""
+    """Pick the format from the file extension (.csv or .xlsx)."""
     path = Path(path)
     if path.suffix.lower() == ".csv":
         return export_csv(df, path, headers)

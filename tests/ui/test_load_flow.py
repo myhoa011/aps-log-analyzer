@@ -1,4 +1,4 @@
-"""Luồng nạp dữ liệu: màn hình chọn folder → thiết bị, ngày → nạp → hiện các trang (nạp thật bằng nút)."""
+"""Load flow: choose folder -> device, days -> load -> pages appear (real load via the button)."""
 
 from pathlib import Path
 
@@ -24,12 +24,12 @@ def test_load_report(loaded):
 def test_pages_show_after_load(loaded):
     from aps_log_analyzer.ui.main_window import CHART, EVENTS, LOAD
     assert loaded.data_pages_visible()
-    assert loaded.current_page == EVENTS  # nạp xong tự mở trang Sự kiện
+    assert loaded.current_page == EVENTS  # the Events page opens after loading
     assert loaded.nav.count() == 3 and loaded.nav.currentRow() == 0
     assert loaded.side_serial.text() == "APS-000346"
     assert loaded.side_range.text() == "10/08 00:00 → 11/08 13:46"
     assert loaded.load_page.right_stack.currentIndex() == 1
-    loaded.btn_change.click()  # "Đổi dữ liệu" quay lại màn hình nạp, không mục nào sáng
+    loaded.btn_change.click()  # "Đổi dữ liệu" returns to the load screen with nothing highlighted
     assert loaded.current_page == LOAD and loaded.nav.currentRow() == -1
     assert loaded.pages[LOAD].header.title.text() == "Nạp dữ liệu"
     loaded.nav.setCurrentRow(1)
@@ -42,10 +42,10 @@ def test_flow_starts_with_folder_only(app):
     win = MainWindow()
     lp = win.load_page
     assert win.result is None and win.current_page == LOAD
-    assert not win.data_pages_visible()  # chưa nạp thì không có thanh bên trái
+    assert not win.data_pages_visible()  # nothing loaded: no sidebar
     assert win.pages[LOAD].header.title.text() == "APS Log Analyzer"
     assert not lp.started and lp.stage.currentWidget() is lp.welcome
-    lp.set_folder(SAMPLES)  # chọn folder xong mới hiện thiết bị và ngày
+    lp.set_folder(SAMPLES)  # device and days appear only after choosing a folder
     assert lp.started and lp.dev_list.count() == 1
     assert lp.right_stack.currentWidget() is lp.hint
     assert not win.data_pages_visible()

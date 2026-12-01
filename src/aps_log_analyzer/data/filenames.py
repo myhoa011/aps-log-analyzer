@@ -1,7 +1,7 @@
-"""Nhận diện file log theo tên và quét folder.
+"""Recognise log files by name and scan folders.
 
-Tên file theo sách mục 10.5: SốSerial_YYYYMMDD_hhmmss.csv, ví dụ APS-000346_20260811_000000.csv.
-hhmmss là giờ bắt đầu ghi file, nên một ngày có thể có nhiều file.
+File names follow manual section 10.5: Serial_YYYYMMDD_hhmmss.csv, e.g. APS-000346_20260811_000000.csv.
+hhmmss is the time the file was started, so one day can have several files.
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ class LogFileInfo:
 
 
 def parse_log_filename(path: str | Path) -> LogFileInfo:
-    """Tách serial, ngày, giờ bắt đầu từ tên file. Tên sai mẫu vẫn trả về, với các trường None."""
+    """Split serial, day and start time from a file name. Unrecognised names are still returned, with None fields."""
     p = Path(path)
     m = _NAME.match(p.name)
     if m:
@@ -36,14 +36,14 @@ def parse_log_filename(path: str | Path) -> LogFileInfo:
             t = datetime.strptime(m.group("time"), "%H%M%S").time()
             return LogFileInfo(p, m.group("serial"), d, datetime.combine(d, t))
         except ValueError:
-            pass  # ví dụ ngày 20261399: coi như không nhận ra
+            pass  # e.g. day 20261399: treat as not recognised
     return LogFileInfo(p, None, None, None)
 
 
 def scan_folder(root: str | Path) -> tuple[list[LogFileInfo], list[Path]]:
-    """Quét folder và các folder con.
+    """Scan a folder and its subfolders.
 
-    Trả về (file nhận ra được, file .csv có tên sai mẫu). Danh sách đầu sắp theo serial rồi thời điểm.
+    Returns (recognised files, .csv files with unrecognised names). The first list is sorted by serial, then time.
     """
     found: list[LogFileInfo] = []
     unknown: list[Path] = []
@@ -58,7 +58,7 @@ def scan_folder(root: str | Path) -> tuple[list[LogFileInfo], list[Path]]:
 
 
 def devices(files: list[LogFileInfo]) -> dict[str, list[date]]:
-    """Mỗi serial có những ngày nào."""
+    """Which days each serial has."""
     out: dict[str, set[date]] = {}
     for f in files:
         if f.recognized:
@@ -67,7 +67,7 @@ def devices(files: list[LogFileInfo]) -> dict[str, list[date]]:
 
 
 def select(files: list[LogFileInfo], serial: str, first: date, last: date) -> list[LogFileInfo]:
-    """Các file của một thiết bị trong khoảng ngày [first, last]."""
+    """Files of one device within the day range [first, last]."""
     return [f for f in files if f.serial == serial and first <= f.day <= last]
 
 

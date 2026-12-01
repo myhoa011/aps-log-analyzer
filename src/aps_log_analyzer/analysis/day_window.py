@@ -1,4 +1,4 @@
-"""Trục 'chỉ ban ngày': bỏ khung 18:00 → 06:00, các đoạn ban ngày nằm liền nhau (SPEC R5)."""
+"""Daytime-only axis: hide 18:00 -> 06:00 so the daytime segments sit next to each other (SPEC R5)."""
 
 from __future__ import annotations
 
@@ -11,9 +11,9 @@ from aps_log_analyzer.analysis.series import DAY
 
 @dataclass(frozen=True)
 class DayWindow:
-    """Ánh xạ thời gian thật <-> trục 'chỉ ban ngày' (bỏ khoảng start_h → end_h hôm sau ẩn đi).
+    """Maps real time <-> the daytime-only axis (the span end_h -> start_h of the next day is hidden).
 
-    Ví dụ 06:00–18:00: mỗi ngày chiếm 12 giờ trên trục, các ngày nằm liền nhau.
+    Example 06:00-18:00: every day takes 12 hours on the axis and the days follow each other.
     """
 
     start_h: float = 6.0
@@ -24,7 +24,7 @@ class DayWindow:
         return (self.end_h - self.start_h) * 3600.0
 
     def compress(self, x: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-        """Bỏ điểm ban đêm, dồn các ngày liền nhau, ngắt đường giữa các ngày."""
+        """Drop night points, pack the days together and break the line between days."""
         if len(x) == 0:
             return x, y
         day = np.floor(x / DAY)
@@ -50,6 +50,6 @@ class DayWindow:
         return float(day * self.span + sod - self.start_h * 3600.0)
 
     def day_starts(self, x0: float, x1: float) -> list[float]:
-        """Vị trí (trên trục nén) của ranh giới giữa các ngày trong khoảng [x0, x1]."""
+        """Positions (on the compressed axis) of the day boundaries within [x0, x1]."""
         first, last = int(np.floor(x0 / self.span)), int(np.floor(x1 / self.span))
         return [d * self.span for d in range(first + 1, last + 1)]

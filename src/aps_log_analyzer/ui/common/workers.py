@@ -1,4 +1,4 @@
-"""Chạy việc nặng ở luồng nền để giao diện không bị treo: nạp dữ liệu, ghi file."""
+"""Run heavy work in a background thread so the UI stays responsive: loading data, writing files."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from aps_log_analyzer.domain.codes import CodeBook
 class LoadResult:
     def __init__(self, store: DataStore, events: dict):
         self.store = store
-        self.events = events  # serial -> DataFrame sự kiện
+        self.events = events  # serial -> events DataFrame
 
 
 class LoadWorker(QObject):
@@ -54,7 +54,7 @@ def start_in_thread(worker: QObject, parent: QObject) -> QThread:
 
 
 class FuncWorker(QObject):
-    """Chạy một hàm bất kỳ ở luồng nền (dùng cho xuất file)."""
+    """Run any function in a background thread (used for exports)."""
     finished = Signal(object)
     failed = Signal(str)
 
@@ -70,11 +70,11 @@ class FuncWorker(QObject):
 
 
 class TaskError(Exception):
-    """Lỗi trong việc chạy ở luồng nền; nội dung là traceback."""
+    """Error raised in a background task; the message is the traceback."""
 
 
 def run_busy(parent: QWidget, text: str, fn: Callable, *args, **kwargs):
-    """Chạy fn ở luồng nền, hiện hộp 'Đang lưu…' nếu lâu hơn 0,3 giây. Lỗi trong fn được ném lại ở đây."""
+    """Run fn in a background thread and show a "saving…" dialog after 0.3 s. Errors in fn are re-raised here."""
     dlg = QProgressDialog(text, None, 0, 0, parent)
     dlg.setWindowTitle("Đang lưu")
     dlg.setWindowModality(Qt.WindowModal)
@@ -87,7 +87,7 @@ def run_busy(parent: QWidget, text: str, fn: Callable, *args, **kwargs):
     worker.failed.connect(lambda tb: out.setdefault("error", tb))
     worker.finished.connect(loop.quit)
     worker.failed.connect(loop.quit)
-    # Giữ worker và luồng tới khi luồng dừng hẳn, rồi mới để Python dọn (tránh xóa khi luồng còn chạy)
+    # Keep the worker and thread alive until the thread has fully stopped, then let Python clean up
     thread = QThread()
     worker.moveToThread(thread)
     thread.started.connect(worker.run)
@@ -106,4 +106,4 @@ def run_busy(parent: QWidget, text: str, fn: Callable, *args, **kwargs):
 
 
 class ExportError(Exception):
-    """Lỗi khi xuất; nội dung là traceback từ luồng nền."""
+    """Export error; the message is the traceback from the background thread."""

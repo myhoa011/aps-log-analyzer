@@ -1,1 +1,1 @@
-"""Trạng thái và logic của từng màn hình, không dùng Qt (test được bằng pytest thuần)."""
+"""State and logic of each screen, without Qt (testable with plain pytest)."""

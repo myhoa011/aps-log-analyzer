@@ -1,9 +1,9 @@
-"""Bộ lọc thời gian dùng chung cho các trang.
+"""Time range filter shared by the pages.
 
     Thời gian [Toàn bộ ▾]   Từ [10/08/2026 ▾] [00:00:00]   đến [11/08/2026 ▾] [13:46:10]
 
-- Ô "Thời gian" chọn nhanh: Toàn bộ, từng ngày có dữ liệu, hoặc Tùy chọn.
-- Ngày và giờ là 2 ô riêng. Tự sửa một ô bất kỳ thì ô chọn nhanh chuyển sang "Tùy chọn".
+- The quick picker: whole range, one day with data, or custom ("Tùy chọn").
+- Date and time are separate fields. Editing any field switches the quick picker to custom.
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ class TimeRangeFilter(QWidget):
         for w in (self.from_time, self.to_time):
             w.setToolTip("Gõ giờ, hoặc đặt con trỏ vào giờ / phút / giây rồi bấm mũi tên")
             w.setMinimumWidth(96)
-            # padding của QSS không đẩy được chữ trong ô giờ (Qt bỏ qua), nên đặt lề cho ô chữ bên trong
+            # QSS padding does not move the text of a time edit (Qt ignores it), so set margins on the inner line edit
             w.findChild(QLineEdit).setTextMargins(9, 0, 0, 0)
             w.timeChanged.connect(self._edited)
 
@@ -57,9 +57,9 @@ class TimeRangeFilter(QWidget):
         lay.addWidget(self.to_date)
         lay.addWidget(self.to_time)
 
-    # ---------- dữ liệu ----------
+    # ---------- data ----------
     def set_extent(self, lo: pd.Timestamp | None, hi: pd.Timestamp | None) -> None:
-        """Khoảng thời gian có dữ liệu. Danh sách ngày trong ô chọn nhanh lấy từ đây."""
+        """Time range that has data. The days in the quick picker come from here."""
         self._lo = lo.floor("s") if lo is not None else None
         self._hi = hi.ceil("s") if hi is not None else None
         self.period.blockSignals(True)
@@ -77,7 +77,7 @@ class TimeRangeFilter(QWidget):
         self.reset()
 
     def reset(self) -> None:
-        """Về 'Toàn bộ'."""
+        """Back to the whole range."""
         self.period.setCurrentIndex(0)
         self._period_changed(0)
 
@@ -93,7 +93,7 @@ class TimeRangeFilter(QWidget):
             w.blockSignals(False)
 
     def bounds(self) -> tuple[pd.Timestamp, pd.Timestamp]:
-        """(từ, đến). 'đến' tính cả phần mili giây của giây cuối."""
+        """(from, to). 'to' includes the milliseconds of its last second."""
         lo = pd.Timestamp(datetime.combine(self.from_date.date().toPython(), self.from_time.time().toPython()))
         hi = pd.Timestamp(datetime.combine(self.to_date.date().toPython(), self.to_time.time().toPython()))
         return lo, hi + pd.Timedelta(milliseconds=999)
@@ -102,7 +102,7 @@ class TimeRangeFilter(QWidget):
     def is_custom(self) -> bool:
         return self.period.currentText() == CUSTOM
 
-    # ---------- sự kiện ----------
+    # ---------- events ----------
     def _period_changed(self, index: int) -> None:
         if index < 0 or self._lo is None:
             return

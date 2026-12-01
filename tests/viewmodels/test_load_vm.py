@@ -1,4 +1,4 @@
-"""View model trang Nạp dữ liệu và khối 'Đang xem'. Không cần Qt."""
+"""Load screen and 'Đang xem' box view model. No Qt needed."""
 
 from datetime import date, timedelta
 

@@ -1,4 +1,4 @@
-"""Fixture dùng chung: file mẫu, bảng mã, dữ liệu mẫu đã nạp (nạp một lần cho cả lượt chạy test)."""
+"""Shared fixtures: sample files, code book, loaded sample data (loaded once per test session)."""
 
 from pathlib import Path
 
@@ -17,13 +17,13 @@ SERIAL = "APS-000346"
 
 @pytest.fixture
 def sample_day1() -> Path:
-    """Log ngày 10/08/2026: chạy bình thường cả ngày."""
+    """Log of 10/08/2026: normal operation all day."""
     return SAMPLES / "APS-000346_20260810_000000.csv"
 
 
 @pytest.fixture
 def sample_day2() -> Path:
-    """Log ngày 11/08/2026: có sự cố lúc 13:29:32, file dừng lúc 13:46."""
+    """Log of 11/08/2026: fault at 13:29:32, the file stops at 13:46."""
     return SAMPLES / "APS-000346_20260811_000000.csv"
 
 
@@ -39,7 +39,7 @@ def params() -> ParamBook:
 
 @pytest.fixture(scope="session")
 def loaded_store() -> DataStore:
-    """2 file mẫu đã nạp. Không sửa dữ liệu trong test (dùng chung cho cả lượt chạy)."""
+    """The 2 sample files loaded. Do not modify the data in tests (shared by the whole session)."""
     files, _ = scan_folder(SAMPLES)
     s = DataStore()
     s.load(files)

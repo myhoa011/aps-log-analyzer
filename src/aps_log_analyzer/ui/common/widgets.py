@@ -1,4 +1,4 @@
-"""Thành phần giao diện dùng chung: tiêu đề trang, thẻ số liệu, màn hình trống."""
+"""Shared UI pieces: page header, stat cards, empty states."""
 
 from __future__ import annotations
 
@@ -16,14 +16,14 @@ def icon(name: str) -> QIcon:
 
 
 def filter_label(text: str) -> QLabel:
-    """Nhãn nhỏ đứng trước ô lọc (Thiết bị, Log Type, System…)."""
+    """Small label in front of a filter field (device, Log Type, System…)."""
     lb = QLabel(text)
     lb.setObjectName("filterLabel")
     return lb
 
 
 def chip(text: str, kind: str = "", checkable: bool = True, checked: bool = False) -> QPushButton:
-    """Nút bật/tắt dạng viên thuốc; kind = 'error' | 'warning' | 'state' để tô màu theo loại sự kiện."""
+    """Pill-shaped toggle button; kind = 'error' | 'warning' | 'state' colours it by event kind."""
     b = QPushButton(text)
     b.setObjectName("chip")
     b.setCheckable(checkable)
@@ -35,7 +35,7 @@ def chip(text: str, kind: str = "", checkable: bool = True, checked: bool = Fals
 
 
 def divider() -> QFrame:
-    """Vạch đứng ngăn các nhóm nút."""
+    """Vertical line separating groups of buttons."""
     d = QFrame()
     d.setFrameShape(QFrame.VLine)
     d.setObjectName("divider")
@@ -73,7 +73,7 @@ def make_card(label: str) -> tuple[QFrame, QLabel]:
 
 
 class EmptyState(QFrame):
-    """Khung giữa trang khi chưa có dữ liệu: icon, tiêu đề, lời dẫn, các bước và một nút."""
+    """Centered panel shown when there is no data: icon, title, text, steps and a button."""
 
     def __init__(self, icon_name: str, title: str, text: str = "", steps: list[str] | None = None,
                  button: str | None = None, on_click: Callable[[], None] | None = None,
@@ -123,7 +123,7 @@ class EmptyState(QFrame):
             btns.setSpacing(10)
             btns.addStretch()
             btns.addWidget(self.button)
-            if button2:  # nút phụ đứng cạnh nút chính
+            if button2:  # secondary button next to the primary one
                 self.button2 = QPushButton(button2)
                 if on_click2:
                     self.button2.clicked.connect(on_click2)

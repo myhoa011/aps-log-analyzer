@@ -1,4 +1,4 @@
-"""Hộp thoại Cài ngưỡng (SPEC R7): người dùng tự thêm, sửa, xóa ngưỡng. App không tự đặt ngưỡng."""
+"""Threshold dialog (SPEC R7): the user adds, edits and removes thresholds. The app never sets thresholds itself."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ ANY_LOG = "(mọi Log Type)"
 
 class ThresholdDialog(QDialog):
     def __init__(self, log_params: dict[str, list[str]], parent=None):
-        """log_params: Log Type -> danh sách tên thông số có trong dữ liệu đang nạp."""
+        """log_params: Log Type -> parameter names present in the loaded data."""
         super().__init__(parent)
         self.setWindowTitle("Cài ngưỡng")
         self.resize(900, 420)

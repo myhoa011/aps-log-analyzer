@@ -1,4 +1,4 @@
-"""Tên file và tên sheet khi xuất."""
+"""Export file and sheet names."""
 
 import pandas as pd
 

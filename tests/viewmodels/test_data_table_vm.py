@@ -1,4 +1,4 @@
-"""View model trang Bảng dữ liệu. Không cần Qt."""
+"""Data table view model. No Qt needed."""
 
 import pandas as pd
 
@@ -26,13 +26,13 @@ def test_no_system_or_store_gives_empty_table(loaded_store):
 def test_headers_have_units(loaded_store, params):
     head, tips = vm.headers(loaded_store.table(SERIAL, "APU Ctrl Trig", "APU 1"), params)
     assert head["time"] == "Thời điểm"
-    assert "IdcMax (A)" in head.values()  # trong log ghi sai là IdcMax/V
+    assert "IdcMax (A)" in head.values()  # the log wrongly says IdcMax/V
     assert all(c in tips for c in head if c != "time")
 
 
 def test_pick():
     assert vm.pick(["APS Energy", "APU Stat 10s"], vm.DEFAULT_LOG_TYPE) == 1
-    assert vm.pick(["APU 1", "APU 2"], "APU 3") == 0  # không có thì lấy mục đầu
+    assert vm.pick(["APU 1", "APU 2"], "APU 3") == 0  # not present: take the first option
     assert vm.pick([], "x") == -1
 
 
@@ -42,5 +42,5 @@ def test_export_job(loaded_store, params):
     head, _ = vm.headers(df, params)
     job = vm.export_job(df, sel, loaded_store, head)
     assert job.sheet == "APU Stat 10s - APU 1" and job.rows == len(df)
-    assert job.name == "APS-000346_APU Stat 10s_APU 1_20260810-0000_20260811-1341"  # bảng 10s dừng lúc 13:41
+    assert job.name == "APS-000346_APU Stat 10s_APU 1_20260810-0000_20260811-1341"  # the 10s table stops at 13:41
     assert job.info["File nguồn"] == "APS-000346_20260810_000000.csv, APS-000346_20260811_000000.csv"

@@ -1,16 +1,16 @@
-"""Logic màn hình Biểu đồ (SPEC R5, R6, R7): từ lựa chọn của người dùng ra dữ liệu từng khung vẽ. Không dùng Qt.
+"""Chart screen logic (SPEC R5, R6, R7): from the user's selection to the data of every panel. No Qt.
 
-Màn hình đọc các ô chọn thành ChartRequest, gọi build_panels() để được danh sách PanelSpec, rồi phần vẽ
-(ui/pages/chart/render.py) chỉ việc đưa lên pyqtgraph.
+The screen reads its widgets into a ChartRequest and calls build_panels() to get a list of PanelSpec;
+the renderer (ui/pages/chart/render.py) only puts them on pyqtgraph.
 
-Mỗi khung là một nhóm thông số cùng đại lượng (vd VL1N, VL2N, VL3N; nhóm khai báo trong
-config/parameters.json); thông số không thuộc nhóm nào vẽ riêng một khung. Trong một khung:
-- nhiều System (hoặc nhiều ngày): màu theo System / ngày, kiểu nét theo thông số;
-- chỉ một System (hoặc một ngày): màu theo thông số, nét liền.
+Each panel is a group of parameters measuring the same quantity (e.g. VL1N, VL2N, VL3N; groups are
+declared in config/parameters.json); ungrouped parameters get their own panel. Within a panel:
+- several Systems (or days): colour by System / day, line style by parameter;
+- one System (or one day): colour by parameter, solid lines.
 
-Hai chế độ:
-- Theo thời gian: trục x là giây thời gian thật, hoặc trục 'chỉ ban ngày' khi bỏ 18:00–06:00.
-- So sánh ngày: một System, các ngày chồng lên nhau theo giờ trong ngày (0–24 h).
+Two modes:
+- Time: the x axis is real-time seconds, or the daytime-only axis when 18:00-06:00 is hidden.
+- Day comparison: one System, days overlaid by hour of day (0-24 h).
 """
 
 from __future__ import annotations
@@ -32,17 +32,17 @@ from aps_log_analyzer.domain.thresholds import Threshold, find_column
 from aps_log_analyzer.viewmodels.palette import series_color, system_color
 
 TIME_MODE, DAY_MODE = 0, 1
-MAX_PANELS = 6  # số khung tối đa (mỗi khung có thể gồm nhiều thông số cùng nhóm)
+MAX_PANELS = 6  # maximum number of panels (a panel may hold several parameters of one group)
 DEFAULT_PARAMS = ["VL1N", "VL2N", "VL3N", "Vdc"]
-LINE_STYLES = ["solid", "dash", "dot", "dashdot"]  # kiểu nét cho từng thông số trong một khung
+LINE_STYLES = ["solid", "dash", "dot", "dashdot"]  # line style of each parameter within a panel
 DEFAULT_LOG_TYPE = "APU Stat 10s"
-NOT_PLOTTED = ("Error", "Err", "Warning")  # cột mã lỗi/cảnh báo: xem ở trang Sự kiện, không vẽ
+NOT_PLOTTED = ("Error", "Err", "Warning")  # error/warning code columns: shown on the Events page, not plotted
 DAY_WINDOW = DayWindow(6, 18)
 
 
-# ---------------------------------------------------------------- lựa chọn có sẵn
+# ---------------------------------------------------------------- available choices
 def plottable_columns(store: DataStore, serial: str, log_type: str) -> list[str]:
-    """Các cột vẽ được của một Log Type (bỏ cột thời gian và cột mã lỗi/cảnh báo)."""
+    """Plottable columns of a Log Type (no time column, no error/warning code columns)."""
     systems = store.systems(serial, log_type)
     if not systems:
         return []
@@ -55,18 +55,18 @@ def plottable_log_types(store: DataStore, serial: str) -> list[str]:
 
 
 def days_of(store: DataStore, serial: str, log_type: str) -> list[pd.Timestamp]:
-    """Các ngày có dữ liệu của một Log Type (dùng cho 'So sánh ngày')."""
+    """Days with data for a Log Type (for day comparison)."""
     return sorted({pd.Timestamp(d) for s in store.systems(serial, log_type)
                    for d in store.table(serial, log_type, s)[TIME_COL].dt.normalize().unique()})
 
 
 def default_ref_days(days: list[pd.Timestamp], base: pd.Timestamp | None) -> list[pd.Timestamp]:
-    """Mặc định so ngày gốc với tất cả các ngày còn lại."""
+    """By default compare the base day with all other days."""
     return [d for d in days if d != base]
 
 
 def panel_count(columns: list[str], params: ParamBook) -> int:
-    """Số khung sẽ vẽ cho các cột đang chọn (cột cùng nhóm chung một khung)."""
+    """Number of panels for the selected columns (same-group columns share a panel)."""
     return len(params.group_columns(columns))
 
 
@@ -74,7 +74,7 @@ def to_x(ts: pd.Timestamp) -> float:
     return float(C.to_seconds(np.array([pd.Timestamp(ts).to_datetime64()]))[0])
 
 
-# ---------------------------------------------------------------- dữ liệu vẽ
+# ---------------------------------------------------------------- panel data
 @dataclass
 class ChartRequest:
     serial: str
@@ -91,7 +91,7 @@ class ChartRequest:
 
     @property
     def compressed(self) -> bool:
-        """Trục x đang là trục 'chỉ ban ngày' (chỉ có ở chế độ theo thời gian)."""
+        """The x axis is the daytime-only axis (time mode only)."""
         return self.skip_night and self.mode == TIME_MODE
 
     @property
@@ -106,28 +106,28 @@ class CurveSpec:
     width: float
     x: np.ndarray
     y: np.ndarray
-    series: str = ""  # System (theo thời gian) hoặc ngày (so sánh ngày)
-    param: str = ""  # tên thông số, vd VL1N
-    style: str = "solid"  # một trong LINE_STYLES
+    series: str = ""  # System (time mode) or day (day comparison)
+    param: str = ""  # parameter name, e.g. VL1N
+    style: str = "solid"  # one of LINE_STYLES
 
 
 @dataclass
 class PanelSpec:
-    """Một khung vẽ: một nhóm thông số cùng đại lượng (hoặc một thông số), nhiều đường và các lớp phủ."""
+    """One chart panel: a group of same-quantity parameters (or one parameter), many lines and overlays."""
 
     columns: list[str]
-    title: str  # tên nhóm, hoặc tên thông số nếu khung chỉ có một thông số
+    title: str  # group name, or the parameter name when the panel has a single parameter
     unit: str
-    params: list[str] = field(default_factory=list)  # tên các thông số trong khung, theo thứ tự
-    styles: dict[str, str] = field(default_factory=dict)  # thông số -> kiểu nét
-    color_by_param: bool = False  # True: màu theo thông số (chỉ một System / một ngày)
+    params: list[str] = field(default_factory=list)  # parameter names in the panel, in order
+    styles: dict[str, str] = field(default_factory=dict)  # parameter -> line style
+    color_by_param: bool = False  # True: colour by parameter (only one System / one day)
     curves: list[CurveSpec] = field(default_factory=list)
-    threshold_lines: list[tuple[float, str]] = field(default_factory=list)  # (giá trị, nhãn)
-    markers: list[tuple[np.ndarray, np.ndarray]] = field(default_factory=list)  # điểm vượt ngưỡng
+    threshold_lines: list[tuple[float, str]] = field(default_factory=list)  # (value, label)
+    markers: list[tuple[np.ndarray, np.ndarray]] = field(default_factory=list)  # points above/below a threshold
     event_xs: np.ndarray = field(default_factory=lambda: np.array([]))
     focus_x: float | None = None
-    separators: list[float] = field(default_factory=list)  # ranh giới ngày trên trục 'chỉ ban ngày'
-    x_range: tuple[float, float] | None = None  # chế độ so sánh ngày: cố định 0–24 h (hoặc 6–18 h)
+    separators: list[float] = field(default_factory=list)  # day boundaries on the daytime-only axis
+    x_range: tuple[float, float] | None = None  # day comparison: fixed 0-24 h (or 6-18 h)
 
 
 def thresholds_for(thresholds: list[Threshold], column: str, log_type: str) -> list[Threshold]:
@@ -144,7 +144,7 @@ def _new_panel(group: str | None, cols: list[str], n_series: int, params: ParamB
 
 
 def _curve(p: PanelSpec, col: str, series: str, series_color_: str, width: float, x, y) -> CurveSpec:
-    """Một đường trong khung: màu theo series hoặc theo thông số, nhãn đủ để phân biệt."""
+    """One line in a panel: coloured by series or by parameter, with a label that tells it apart."""
     name = param_name(col)
     if p.color_by_param:
         color, label = series_color(p.params.index(name)), name
@@ -158,7 +158,7 @@ def _threshold_lines(thresholds: list[Threshold], cols: list[str], log_type: str
     for col in cols:
         for t in thresholds_for(thresholds, col, log_type):
             item = (t.value, f"Ngưỡng {t.op} {t.value:g}")
-            if item not in lines:  # VL1N, VL2N, VL3N cùng ngưỡng 260 V: chỉ một đường
+            if item not in lines:  # VL1N, VL2N, VL3N share the 260 V threshold: draw it once
                 lines.append(item)
     return lines
 
@@ -180,7 +180,7 @@ def _violation_points(df: pd.DataFrame, thr: Threshold) -> tuple[np.ndarray, np.
 
 
 def _error_times(events: pd.DataFrame | None, systems: list[str], req: ChartRequest, window: DayWindow) -> np.ndarray:
-    """Thời điểm xuất hiện lỗi của các System đang chọn (và APS)."""
+    """Times when errors appeared for the selected Systems (and APS)."""
     if events is None or events.empty:
         return np.array([])
     m = (events["kind"] == E.ERROR) & (events["action"] == E.APPEAR) & events["system"].isin(systems + ["APS"])
@@ -202,7 +202,7 @@ def build_panels(store: DataStore, events: dict[str, pd.DataFrame], thresholds: 
 
 def _time_panels(store, events, thresholds, params, req: ChartRequest, window: DayWindow) -> list[PanelSpec]:
     end = None
-    if C.is_trig(req.log_type):  # bậc thang kéo tới cuối dữ liệu của thiết bị
+    if C.is_trig(req.log_type):  # steps extend to the end of the device's data
         _, last = store.time_extent(req.serial)
         end = to_x(last) if last is not None else None
     ev_x = _error_times(events.get(req.serial), req.systems, req, window) if req.show_events else np.array([])
@@ -269,9 +269,9 @@ def _day_panels(store, thresholds, params, req: ChartRequest) -> list[PanelSpec]
     return panels
 
 
-# ---------------------------------------------------------------- trục, rê chuột, tiêu đề
+# ---------------------------------------------------------------- axis, hover, title
 def view_x(ts: pd.Timestamp, req: ChartRequest, window: DayWindow = DAY_WINDOW) -> float:
-    """Vị trí trên trục x của một thời điểm thật (đổi sang trục 'chỉ ban ngày' nếu đang bật)."""
+    """x position of a real timestamp (converted to the daytime-only axis when active)."""
     x = to_x(ts)
     return window.to_compressed(x) if req.compressed else x
 
@@ -284,15 +284,15 @@ def x_label(x: float, mode: int, skip_night: bool, window: DayWindow = DAY_WINDO
 
 
 def hover_values(panel: PanelSpec, x: float) -> list[tuple[CurveSpec, float | None]]:
-    """Giá trị của từng đường tại vị trí con trỏ (điểm gần nhất phía trước)."""
+    """Value of every line at the cursor (nearest point at or before it)."""
     return [(c, C.nearest_value(c.x, c.y, x)) for c in panel.curves]
 
 
 def legend(panel: PanelSpec, x: float | None = None) -> list[tuple[str, str, list[float | None]]]:
-    """Chú thích của khung: (màu, nhãn, giá trị tại con trỏ theo thứ tự thông số).
+    """Panel legend: (colour, label, values at the cursor in parameter order).
 
-    Màu theo thông số: mỗi thông số một mục. Màu theo System / ngày: mỗi System / ngày một mục,
-    giá trị của các thông số đứng cạnh nhau (vd 'APU 1  382 / 380 / 381').
+    Colour by parameter: one entry per parameter. Colour by System / day: one entry per System / day,
+    with the parameter values side by side (e.g. 'APU 1  382 / 380 / 381').
     """
     values = hover_values(panel, x) if x is not None else [(c, None) for c in panel.curves]
     if panel.color_by_param or len(panel.params) == 1:
@@ -304,7 +304,7 @@ def legend(panel: PanelSpec, x: float | None = None) -> list[tuple[str, str, lis
 
 
 def focus_window(ts: pd.Timestamp, around_s: float = 120) -> tuple[pd.Timestamp, pd.Timestamp]:
-    """Khoảng xem quanh một thời điểm chọn từ trang Sự kiện."""
+    """View range around a moment picked on the Events page."""
     ts = pd.Timestamp(ts)
     return (ts - pd.Timedelta(seconds=around_s)).floor("s"), (ts + pd.Timedelta(seconds=around_s)).ceil("s")
 
@@ -315,7 +315,7 @@ def is_daytime(ts: pd.Timestamp, window: DayWindow = DAY_WINDOW) -> bool:
 
 def chart_title(req: ChartRequest, x0: float, x1: float, base_text: str = "", ref_texts: list[str] | None = None,
                 window: DayWindow = DAY_WINDOW) -> str:
-    """Dòng tiêu đề trên ảnh PNG: thiết bị, Log Type, System và khoảng đang xem."""
+    """Title line of the PNG image: device, Log Type, System and the visible range."""
     if req.mode == DAY_MODE:
         refs = ref_texts or []
         return (f"{req.serial}  ·  {req.log_type}  ·  {', '.join(req.systems)}  ·  Ngày {base_text}"

@@ -1,4 +1,4 @@
-"""Vẽ PanelSpec (viewmodels/chart.py) lên pyqtgraph. Chỉ hiển thị, không tính toán dữ liệu."""
+"""Draw a PanelSpec (viewmodels/chart.py) with pyqtgraph. Display only, no data processing."""
 
 from __future__ import annotations
 
@@ -11,15 +11,15 @@ from aps_log_analyzer.viewmodels.chart import PanelSpec, legend
 from aps_log_analyzer.viewmodels.palette import EVENT_COLOR, FOCUS_COLOR, THRESHOLD_COLOR
 
 PEN_STYLE = {"solid": Qt.SolidLine, "dash": Qt.DashLine, "dot": Qt.DotLine, "dashdot": Qt.DashDotLine}
-STYLE_GLYPH = {"solid": "━━", "dash": "╍╍", "dot": "┅┅", "dashdot": "━┅"}  # mẫu nét trong chú thích
+STYLE_GLYPH = {"solid": "━━", "dash": "╍╍", "dot": "┅┅", "dashdot": "━┅"}  # line samples used in the legend
 
-# Tắt khử răng cưa: với vài chục nghìn điểm, bật lên làm mỗi lần phóng to mất ~1,5 s thay vì ~0,1 s (SPEC R5)
+# Antialiasing off: with tens of thousands of points it makes every zoom take ~1.5 s instead of ~0.1 s (SPEC R5)
 pg.setConfigOptions(antialias=False, background="w", foreground=MUTED)
 
 
 def new_plot(canvas: pg.GraphicsLayoutWidget, row: int, axis: pg.AxisItem, last: bool,
              link_to: pg.PlotItem | None) -> tuple[pg.PlotItem, pg.InfiniteLine]:
-    """Một khung trống có lưới, trục và vạch dọc (ẩn) để đọc giá trị khi rê chuột."""
+    """An empty panel with grid, axes and a hidden vertical line used to read values on hover."""
     p = canvas.addPlot(row=row, col=0, axisItems={"bottom": axis})
     p.showGrid(x=True, y=True, alpha=0.12)
     p.getAxis("left").setWidth(64)
@@ -27,7 +27,7 @@ def new_plot(canvas: pg.GraphicsLayoutWidget, row: int, axis: pg.AxisItem, last:
         ax = p.getAxis(name)
         ax.setPen(pg.mkPen(BORDER))
         ax.setTextPen(pg.mkPen(MUTED))
-    if not last:  # chỉ khung dưới cùng hiện nhãn thời gian
+    if not last:  # only the bottom panel shows time labels
         p.getAxis("bottom").setStyle(showValues=False)
     if link_to is not None:
         p.setXLink(link_to)
@@ -42,8 +42,8 @@ def draw_panel(p: pg.PlotItem, spec: PanelSpec) -> None:
     for c in spec.curves:
         pen = pg.mkPen(c.color, width=c.width, style=PEN_STYLE.get(c.style, Qt.SolidLine))
         item = p.plot(c.x, c.y, pen=pen, connect="finite", name=c.label)
-        item.setDownsampling(auto=True, method="peak")  # giảm điểm nhưng giữ đỉnh (SPEC R5)
-        if spec.x_range is None:  # chỉ chế độ theo thời gian mới cắt theo vùng nhìn (như bản trước)
+        item.setDownsampling(auto=True, method="peak")  # downsample while keeping peaks (SPEC R5)
+        if spec.x_range is None:  # clip to view only in time mode (as before)
             item.setClipToView(True)
     for x, y in spec.markers:
         p.plot(x, y, pen=None, symbol="o", symbolSize=8, symbolBrush=THRESHOLD_COLOR,
@@ -66,11 +66,11 @@ def draw_panel(p: pg.PlotItem, spec: PanelSpec) -> None:
         p.setXRange(*spec.x_range, padding=0.01)
 
 
-TITLE_HEIGHT = {1: 30, 2: 48}  # px; pyqtgraph mặc định 30 px cho một dòng
+TITLE_HEIGHT = {1: 30, 2: 48}  # px; pyqtgraph uses 30 px for a single line
 
 
 def title_lines(spec: PanelSpec) -> int:
-    """Khung nhiều thông số và nhiều System / ngày: chú thích dài, tách thành 2 dòng."""
+    """Panels with several parameters and several Systems / days have a long legend: use 2 lines."""
     return 2 if len(spec.params) > 1 and not spec.color_by_param else 1
 
 
@@ -82,14 +82,14 @@ def set_title(p: pg.PlotItem, spec: PanelSpec, html: str) -> None:
 
 
 def _values(values: list[float | None]) -> str:
-    """Giá trị tại con trỏ; nhiều thông số thì rút gọn còn 4 chữ số có nghĩa cho gọn."""
+    """Values at the cursor; with several parameters shorten to 4 significant digits."""
     fmt = ".6g" if len(values) == 1 else ".4g"
     return "/".join(format(v, fmt) if v is not None else "–" for v in values)
 
 
 def title_html(spec: PanelSpec, x: float | None, x_text: str = "") -> str:
-    """Tiêu đề khung: tên, đơn vị, chú thích màu (và kiểu nét nếu nhiều thông số);
-    khi rê chuột thì thêm thời điểm và giá trị từng đường."""
+    """Panel title: name, unit, colour legend (and line styles for several parameters);
+    on hover also the time and the value of every line."""
     head = f"<span style='color:{TEXT}; font-weight:600'>{spec.title}</span>"
     if spec.unit:
         head += f"<span style='color:{MUTED}'> ({spec.unit})</span>"

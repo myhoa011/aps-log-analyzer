@@ -1,4 +1,4 @@
-"""Trang Bảng dữ liệu và model bảng."""
+"""Data table page and table model."""
 
 from PySide6.QtCore import Qt
 
@@ -20,7 +20,7 @@ def test_data_page_unit_fix(win):
     dp = win.data_page
     dp.log_type.setCurrentText("APU Ctrl Trig")
     titles = [dp.model.headerData(i, Qt.Horizontal) for i in range(dp.model.columnCount())]
-    assert "IdcMax (A)" in titles  # trong log ghi sai là IdcMax/V
+    assert "IdcMax (A)" in titles  # the log wrongly says IdcMax/V
 
 
 def test_data_page_time_filter(win):
@@ -28,12 +28,12 @@ def test_data_page_time_filter(win):
     dp = win.data_page
     dp.log_type.setCurrentText("APU Stat 10s")
     dp.system.setCurrentText("APU 1")
-    dp.time.period.setCurrentIndex(1)  # ngày 10/08
+    dp.time.period.setCurrentIndex(1)  # day 10/08
     assert dp.model.rowCount() == 9168
-    dp.time.from_time.setTime(QTime(23, 59, 59))  # ngày 10/08 từ 23:59:59 → không còn dòng nào sau 23:59:50
+    dp.time.from_time.setTime(QTime(23, 59, 59))  # 10/08 from 23:59:59 -> no rows after 23:59:50
     assert dp.time.is_custom
     assert dp.model.rowCount() == 0
-    dp.log_type.setCurrentText("APU Stat 60s")  # đổi bảng vẫn giữ khoảng thời gian
+    dp.log_type.setCurrentText("APU Stat 60s")  # switching table keeps the time range
     assert dp.time.is_custom and dp.system.currentText() == "APU 1"
     dp.btn_reset.click()
     assert dp.model.rowCount() == 1440 + 818

@@ -1,4 +1,4 @@
-"""View model trang Sự kiện: lọc, số trên các nút, xuất file. Không cần Qt."""
+"""Events view model: filtering, chip counts, export. No Qt needed."""
 
 import pandas as pd
 
@@ -16,17 +16,17 @@ def test_no_filter_shows_everything_and_counts(loaded_events):
     by_kind, by_sys = flt.counts(ev)
     assert by_kind == {E.ERROR: 492, E.WARNING: 139, E.STATE: 2332}
     assert by_sys == {"APS": 146, "APU 1": 280, "APU 2": 1319, "APU 3": 29, "APU 4": 1189}
-    assert vm.systems_of(ev) == ["APS", "APU 1", "APU 2", "APU 3", "APU 4"]  # APS đứng đầu
+    assert vm.systems_of(ev) == ["APS", "APU 1", "APU 2", "APU 3", "APU 4"]  # APS first
 
 
 def test_search_by_text_or_exact_code(loaded_events):
     ev = loaded_events[SERIAL]
     assert set(EventFilter(search="Driver L3").apply(ev)["code"]) == {78}
-    assert set(EventFilter(search="78").apply(ev)["code"]) == {78}  # mã: so khớp đúng, không lấy 178
+    assert set(EventFilter(search="78").apply(ev)["code"]) == {78}  # codes match exactly, 178 is not included
 
 
 def test_counts_follow_other_filters(loaded_events):
-    """Số trên nút Loại tính theo System đang bật, và ngược lại."""
+    """Kind chip counts follow the enabled Systems, and vice versa."""
     ev = loaded_events[SERIAL]
     flt = EventFilter(kinds=[E.WARNING], systems=["APS"])
     shown = flt.apply(ev)

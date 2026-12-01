@@ -1,11 +1,11 @@
-"""Sinh dòng thời gian sự kiện từ các log Stat Trig.
+"""Build the event timeline from the Stat Trig logs.
 
-Các ô Error1–8 / Warning1–8 là danh sách mã đang hoạt động (tối đa 8, theo thứ tự xảy ra),
-nên sự kiện là phần khác nhau giữa 2 bản ghi liên tiếp, không phải giá trị của từng ô:
-- mã có ở bản ghi sau mà không có ở bản ghi trước -> "Xuất hiện"
-- mã có ở bản ghi trước mà không có ở bản ghi sau -> "Hết"
-- OpState đổi giá trị -> "Đổi"
-Bản ghi đầu tiên: các mã đang có được ghi "Đang có", OpState được ghi "Ban đầu".
+The Error1-8 / Warning1-8 cells list the active codes (up to 8, in order of occurrence), so an event
+is the difference between two consecutive records, not the value of a single cell:
+- code present in the later record but not the earlier one -> "Xuất hiện" (appeared)
+- code present in the earlier record but not the later one -> "Hết" (cleared)
+- OpState changed -> "Đổi" (changed)
+First record: codes already active are "Đang có" (present), OpState is "Ban đầu" (initial).
 """
 
 from __future__ import annotations
@@ -81,7 +81,7 @@ def events_from_trig(df: pd.DataFrame, system: str, book: CodeBook) -> pd.DataFr
 
 
 def events_for_device(store, serial: str, book: CodeBook) -> pd.DataFrame:
-    """Sự kiện của mọi System của một thiết bị, sắp theo thời gian (giữ thứ tự gốc khi trùng thời điểm)."""
+    """Events of every System of one device, sorted by time (original order kept on equal timestamps)."""
     parts = []
     for log_type in store.log_types(serial):
         if not log_type.endswith("Stat Trig"):

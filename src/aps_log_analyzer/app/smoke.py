@@ -1,8 +1,8 @@
-"""Tự kiểm tra bản đóng gói: APSLogAnalyzer.exe --smoke <folder log> [folder kết quả].
+"""Self-test of the packaged app: APSLogAnalyzer.exe --smoke <log folder> [output folder].
 
-Mở app, nạp folder, vẽ biểu đồ, xuất XLSX + CSV + PNG rồi tự thoát. Mã thoát 0 = đạt.
-Kết quả ghi vào nhật ký của app và file smoke.txt trong folder kết quả.
-Dùng sau khi build để chắc bản .exe có đủ thư viện, config và icon (không cần ai bấm tay).
+Opens the app, loads the folder, draws charts, exports XLSX + CSV + PNG and exits. Exit code 0 = pass.
+The result goes to the app log and to smoke.txt in the output folder.
+Used after a build to make sure the .exe has all libraries, config and icons (no clicking needed).
 """
 
 from __future__ import annotations
@@ -33,11 +33,11 @@ def run(app, folder: str, out_dir: str | None = None) -> int:
             app.processEvents()
             time.sleep(0.01)
         if win.result is None:
-            raise RuntimeError("Nạp quá 120 giây hoặc bị lỗi")
+            raise RuntimeError("Loading took over 120 s or failed")
         s = win.result.store
-        lines.append(f"Nạp {len(s.reports)} file, {s.read_total} dòng, {time.perf_counter() - t0:.1f} s")
-        lines.append(f"Sự kiện: {sum(len(e) for e in win.result.events.values())}")
-        lines.append(f"Bảng mã: {len(win.book.tables)} bảng; ngưỡng: {len(win.chart_page.thresholds)}")
+        lines.append(f"Loaded {len(s.reports)} files, {s.read_total} rows, {time.perf_counter() - t0:.1f} s")
+        lines.append(f"Events: {sum(len(e) for e in win.result.events.values())}")
+        lines.append(f"Code tables: {len(win.book.tables)}; thresholds: {len(win.chart_page.thresholds)}")
         win.go(CHART)
         app.processEvents()
         job = win.data_page.export_job()
@@ -45,12 +45,12 @@ def run(app, folder: str, out_dir: str | None = None) -> int:
         job.write(out / "data.csv")
         win.chart_page.chart_image().save(str(out / "chart.png"), "PNG")
         sizes = {p.name: p.stat().st_size for p in out.iterdir() if p.suffix in (".xlsx", ".csv", ".png")}
-        lines.append(f"File xuất: {sizes}")
+        lines.append(f"Exported files: {sizes}")
         ok = len(sizes) == 3 and all(v > 0 for v in sizes.values()) and s.read_total > 0
         win.close()
-    except Exception:  # noqa: BLE001 - mọi lỗi đều là 'không đạt'
+    except Exception:  # noqa: BLE001 - any error means 'fail'
         lines.append(traceback.format_exc())
-    lines.insert(0, "ĐẠT" if ok else "KHÔNG ĐẠT")
+    lines.insert(0, "PASS" if ok else "FAIL")
     (out / "smoke.txt").write_text("\n".join(lines), encoding="utf-8")
-    log.info("Tự kiểm tra: %s", " | ".join(lines))
+    log.info("Self-test: %s", " | ".join(lines))
     return 0 if ok else 1

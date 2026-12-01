@@ -1,6 +1,6 @@
-"""Màu của biểu đồ. Bảng màu phân loại đã kiểm tra mù màu (skill dataviz).
+"""Chart colours. Categorical palette checked for colour blindness (dataviz skill).
 
-Màu đi theo System (APU 1 luôn xanh dương…), không theo thứ tự hiển thị, để so sánh giữa các lần xem.
+Colours follow the System (APU 1 is always blue…), not the display order, so views stay comparable.
 """
 
 from __future__ import annotations
@@ -8,9 +8,9 @@ from __future__ import annotations
 SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"]
 SYSTEM_COLOR = {"APU 1": SERIES[0], "APU 2": SERIES[1], "APU 3": SERIES[2], "APU 4": SERIES[3],
                 "APU 5": SERIES[4], "APU 6": SERIES[5], "APS": SERIES[6]}
-THRESHOLD_COLOR = "#B42318"  # màu trạng thái 'nghiêm trọng', không trùng màu dòng dữ liệu
+THRESHOLD_COLOR = "#B42318"  # 'critical' status colour, distinct from the data line colours
 EVENT_COLOR = "#B42318"
-FOCUS_COLOR = "#1F3864"  # navy của theme
+FOCUS_COLOR = "#1F3864"  # theme navy
 
 
 def system_color(system: str, i: int = 0) -> str:

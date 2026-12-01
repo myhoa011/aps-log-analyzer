@@ -1,4 +1,4 @@
-"""Tìm các đoạn dữ liệu vi phạm ngưỡng (SPEC R7)."""
+"""Find the data segments that violate a threshold (SPEC R7)."""
 
 from __future__ import annotations
 
@@ -12,10 +12,10 @@ VIOLATION_COLUMNS = ["start", "end", "duration_s", "extreme", "points"]
 
 
 def violations(df: pd.DataFrame, thr: Threshold) -> pd.DataFrame:
-    """Các đoạn vi phạm liên tục: từ điểm vi phạm đầu tới điểm vi phạm cuối của mỗi đoạn.
+    """Continuous violating segments: from the first to the last violating point of each segment.
 
-    Một điểm vi phạm đơn lẻ có duration_s = 0, nên chỉ được tính khi min_duration_s = 0.
-    Ô trống (NaN) không được tính là vi phạm.
+    A single violating point has duration_s = 0, so it only counts when min_duration_s = 0.
+    Empty cells (NaN) never count as violations.
     """
     col = find_column(df, thr.parameter)
     if col is None or df.empty:

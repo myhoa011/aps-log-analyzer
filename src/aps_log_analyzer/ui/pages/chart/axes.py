@@ -1,4 +1,4 @@
-"""Trục x của biểu đồ: thời gian thật, 'chỉ ban ngày' và 0–24 giờ (so sánh ngày)."""
+"""Chart x axes: real time, daytime-only and 0-24 h (day comparison)."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from aps_log_analyzer.analysis.day_window import DayWindow
 
 
 class DayAxis(pg.AxisItem):
-    """Trục cho chế độ 'bỏ ban đêm': giá trị là giây trên trục nén, nhãn là giờ thật."""
+    """Axis for the night-hidden mode: values are seconds on the compressed axis, labels are real times."""
 
     def __init__(self, window: DayWindow, **kw):
         super().__init__("bottom", **kw)
@@ -37,7 +37,7 @@ class DayAxis(pg.AxisItem):
 
 
 class TimeAxis(pg.DateAxisItem):
-    """Trục thời gian thật, nhãn kiểu Việt Nam (11/08, 13:29), không dùng tên thứ tiếng Anh."""
+    """Real-time axis with Vietnamese-style labels (11/08, 13:29), no English weekday names."""
 
     def __init__(self, **kw):
         super().__init__("bottom", utcOffset=0, **kw)
@@ -56,7 +56,7 @@ class TimeAxis(pg.DateAxisItem):
 
 
 class HourAxis(pg.AxisItem):
-    """Trục 0–24 h cho chế độ so sánh ngày."""
+    """0-24 h axis for day comparison."""
 
     def tickStrings(self, values, scale, spacing):
         return [f"{int(v) % 24:02d}:{int(round((v % 1) * 60)) % 60:02d}" for v in values]

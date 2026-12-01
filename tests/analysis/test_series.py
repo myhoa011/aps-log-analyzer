@@ -1,4 +1,4 @@
-"""Chuẩn bị dữ liệu vẽ: trục giây, ngắt khoảng trống, bậc thang (SPEC R5)."""
+"""Plot data preparation: seconds axis, gap breaks, steps (SPEC R5)."""
 
 import numpy as np
 import pandas as pd
@@ -40,7 +40,7 @@ def test_series_xy_trig_vs_periodic():
     t = pd.to_datetime(["2026-01-01 00:00:00", "2026-01-01 00:00:10", "2026-01-01 00:05:00"]).astype("datetime64[ms]")
     df = pd.DataFrame({"time": t, "v": [1.0, 2.0, 3.0]})
     x, y = C.series_xy(df, "v", "APU Stat 10s")
-    assert np.isnan(y).sum() == 1  # khoảng trống 290 s > 30 s bị ngắt
+    assert np.isnan(y).sum() == 1  # 290 s gap > 30 s is broken
     x, y = C.series_xy(df, "v", "APU Stat Trig")
     assert not np.isnan(y).any() and len(x) == 5
 

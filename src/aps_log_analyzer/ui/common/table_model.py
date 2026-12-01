@@ -1,4 +1,4 @@
-"""Model bảng hiển thị DataFrame lớn: chỉ định dạng các ô đang hiện trên màn hình."""
+"""Table model for large DataFrames: only the visible cells are formatted."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ TIME_FORMAT_LEN = 23  # 'YYYY-MM-DD hh:mm:ss.mmm'
 
 
 def format_times(values: np.ndarray) -> np.ndarray:
-    if len(values) == 0:  # np.char.replace lỗi với mảng rỗng (numpy 2)
+    if len(values) == 0:  # np.char.replace fails on empty arrays (numpy 2)
         return np.array([], dtype=str)
     s = np.datetime_as_string(values.astype("datetime64[ms]"), unit="ms")
     return np.char.replace(s, "T", " ")
@@ -20,7 +20,7 @@ def format_number(v) -> str:
     if v is None or (isinstance(v, float) and np.isnan(v)):
         return ""
     if isinstance(v, (float, np.floating)):
-        return format(float(v), ".12g")  # giữ đủ chữ số như file gốc, bỏ '.0' thừa
+        return format(float(v), ".12g")  # keep all digits of the original file, drop a trailing '.0'
     return str(v)
 
 
@@ -35,8 +35,8 @@ class DataFrameModel(QAbstractTableModel):
     def set_frame(self, df: pd.DataFrame, headers: dict[str, str] | None = None,
                   tooltips: dict[str, str] | None = None, background: list | None = None,
                   foreground: list | None = None) -> None:
-        """background / foreground: màu theo từng dòng (QColor hoặc None), cùng độ dài với df."""
-        # Chuẩn bị hết trước, rồi mới báo cho bảng: nếu có lỗi thì bảng giữ nguyên dữ liệu cũ
+        """background / foreground: per-row colours (QColor or None), same length as df."""
+        # Prepare everything first, then notify the view: on error the table keeps its old data
         new_df = df.reset_index(drop=True)
         cols = list(new_df.columns)
         time_text = {c: format_times(new_df[c].to_numpy()) for c in cols

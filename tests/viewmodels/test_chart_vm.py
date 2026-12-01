@@ -1,4 +1,4 @@
-"""View model trang Biểu đồ: dữ liệu từng khung, trục, rê chuột, tiêu đề ảnh. Không cần Qt."""
+"""Chart view model: panel data, axes, hover, image title. No Qt needed."""
 
 import numpy as np
 import pandas as pd
@@ -31,7 +31,7 @@ def test_one_panel_per_parameter_with_fixed_system_colours(build):
     assert [p.title for p in panels] == ["VL1N", "Vdc"] and panels[0].unit == "V"
     assert [c.label for c in panels[0].curves] == APUS
     assert [c.color for c in panels[0].curves] == [SYSTEM_COLOR[s] for s in APUS]
-    assert len(panels[0].event_xs) > 0  # vạch lỗi bật mặc định
+    assert len(panels[0].event_xs) > 0  # error lines are on by default
     assert build(req(systems=[])) == [] and build(req(columns=[])) == []
 
 
@@ -42,15 +42,15 @@ def test_colours_follow_system_not_position(build):
 
 def test_trig_log_is_drawn_as_steps(build):
     x = build(req(log_type="APU Stat Trig", columns=["OpState"]))[0].curves[0].x
-    assert (np.diff(x) == 0).any()  # bậc thang: các cặp x trùng nhau
+    assert (np.diff(x) == 0).any()  # steps: pairs of equal x values
 
 
 def test_skip_night_compresses_axis(build):
     p = build(req(skip_night=True))[0]
     x = p.curves[0].x
     x = x[~np.isnan(x)]
-    assert x.max() - x.min() <= 2 * vm.DAY_WINDOW.span  # 2 ngày × 12 giờ, không còn ban đêm
-    assert len(p.separators) == 1  # một vạch ngăn giữa 10/08 và 11/08
+    assert x.max() - x.min() <= 2 * vm.DAY_WINDOW.span  # 2 days × 12 hours, no night
+    assert len(p.separators) == 1  # one separator between 10/08 and 11/08
 
 
 def test_day_compare(build, loaded_store):
@@ -69,7 +69,7 @@ def test_thresholds_and_violations(build):
     assert p.threshold_lines == [(370, "Ngưỡng < 370")]
     assert p.markers and all(len(x) == len(y) > 0 for x, y in p.markers)
     assert build(req(show_thresholds=False), thr)[0].markers == []
-    other = [Threshold("VL1N", "<", 370, 0, "APU Stat 60s", "")]  # ngưỡng của Log Type khác: không áp dụng
+    other = [Threshold("VL1N", "<", 370, 0, "APU Stat 60s", "")]  # threshold for another Log Type: not applied
     assert build(req(), other)[0].threshold_lines == []
 
 
@@ -113,7 +113,7 @@ def test_group_columns_order(params):
 
 
 def test_same_quantity_in_one_panel_many_systems(build):
-    """Nhiều APU: màu theo APU, kiểu nét theo pha; chú thích gom giá trị 3 pha theo từng APU."""
+    """Several APUs: colour by APU, line style by phase; the legend groups the 3 phase values per APU."""
     p, = build(req(columns=PHASES))
     assert p.title == "Điện áp pha" and p.unit == "V" and not p.color_by_param
     assert p.styles == {"VL1N": "solid", "VL2N": "dash", "VL3N": "dot"}

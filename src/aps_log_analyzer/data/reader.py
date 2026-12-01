@@ -1,10 +1,10 @@
-"""Bộ đọc file log CSV của SINACON PV (định dạng ở SPEC, phụ lục A).
+"""Reader for SINACON PV log CSV files (format in the SPEC, appendix A).
 
-Nguyên tắc:
-- Đọc theo dòng khai báo cột (schema) của từng Log Type, không viết cứng danh sách cột.
-- Mọi dòng dữ liệu đều được đếm: đọc được, hoặc bị loại kèm lý do.
-  Bất biến: sum(read_counts) + len(rejected) == data_lines.
-- Không làm tròn, không nội suy. Giá trị không phải số được giữ là NaN và đếm vào bad_values.
+Principles:
+- Columns come from the schema line of each Log Type; no hard-coded column lists.
+- Every data line is counted: read, or rejected with a reason.
+  Invariant: sum(read_counts) + len(rejected) == data_lines.
+- No rounding, no interpolation. Non-numeric values become NaN and are counted in bad_values.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ SCHEMA_MARKER = "TimeStamp"
 MS_PREFIX = "Milliseconds"
 TS_FORMAT = "%Y-%m-%d %H:%M:%S"
 
-# Lý do loại dòng
+# Rejection reasons (shown to the user)
 NO_SCHEMA = "Chưa có dòng khai báo cột cho Log Type này"
 FIELD_COUNT = "Số cột không khớp khai báo"
 BAD_TIMESTAMP = "Thời gian sai định dạng"
@@ -61,7 +61,7 @@ class ParsedLog:
 
 
 def decode(raw: bytes) -> tuple[str, str]:
-    """Thử UTF-8 trước (hầu như không nhận nhầm), rồi CP1252, cuối cùng Latin-1 (không bao giờ lỗi)."""
+    """Try UTF-8 first (almost never a false match), then CP1252, finally Latin-1 (never fails)."""
     for enc in ("utf-8-sig", "cp1252"):
         try:
             return raw.decode(enc), ("utf-8" if enc == "utf-8-sig" else enc)
@@ -94,7 +94,7 @@ def read_log(path: str | Path) -> ParsedLog:
         warnings.append(f"File được đọc bằng encoding {encoding} (thông thường là cp1252)")
 
     schemas: dict[str, list[str]] = {}
-    # (log_type, system) -> danh sách (line_no, timestamp text, ms text|None, values)
+    # (log_type, system) -> list of (line_no, timestamp text, ms text|None, values)
     buckets: dict[tuple[str, str], list[tuple[int, str, str | None, list[str]]]] = defaultdict(list)
     rejected: list[RejectedLine] = []
     data_lines = 0

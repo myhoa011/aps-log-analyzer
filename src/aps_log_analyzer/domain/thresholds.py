@@ -1,6 +1,6 @@
-"""Ngưỡng do người dùng cài (config/thresholds.json): định nghĩa, đọc, ghi. App không tự đặt ngưỡng.
+"""User-defined thresholds (config/thresholds.json): definition, load, save. The app never sets thresholds itself.
 
-Việc tìm các đoạn vi phạm nằm ở analysis/violations.py.
+Finding violating segments lives in analysis/violations.py.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from aps_log_analyzer.data.reader import TIME_COL
 @dataclass
 class Threshold:
     parameter: str
-    op: str  # "<" hoặc ">"
+    op: str  # "<" or ">"
     value: float
     min_duration_s: float = 0.0
     log_type: str | None = None
@@ -24,7 +24,7 @@ class Threshold:
 
     def __post_init__(self) -> None:
         if self.op not in ("<", ">"):
-            raise ValueError(f"op phải là '<' hoặc '>', không phải {self.op!r}")
+            raise ValueError(f"op must be '<' or '>', not {self.op!r}")
 
 
 def load_thresholds(name: str = "thresholds.json") -> list[Threshold]:
@@ -32,7 +32,7 @@ def load_thresholds(name: str = "thresholds.json") -> list[Threshold]:
 
 
 def save_thresholds(items: list[Threshold], name: str = "thresholds.json") -> None:
-    """Ghi lại danh sách ngưỡng, giữ nguyên ghi chú '_note' của file."""
+    """Write the threshold list back, keeping the file's '_note'."""
     import json
     from dataclasses import asdict
 

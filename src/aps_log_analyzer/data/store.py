@@ -1,6 +1,6 @@
-"""Kho dữ liệu: gom bảng của nhiều file, nhiều ngày, nhiều thiết bị.
+"""Data store: combines the tables of many files, days and devices.
 
-Khóa: (serial, log_type, system). Lớp này không phụ thuộc giao diện.
+Key: (serial, log_type, system). This module does not depend on the UI.
 """
 
 from __future__ import annotations
@@ -43,17 +43,17 @@ class DataStore:
 
     def load(self, files: Iterable[LogFileInfo | str],
              progress: Callable[[int, int, LogFileInfo], None] | None = None) -> None:
-        """Đọc lần lượt các file. File đọc lỗi được ghi vào reports, không làm dừng cả quá trình."""
+        """Read the files one by one. A file that fails is recorded in reports and does not stop the load."""
         items = [f if isinstance(f, LogFileInfo) else parse_log_filename(f) for f in files]
         for i, info in enumerate(items, 1):
             if progress:
                 progress(i, len(items), info)
             try:
                 self.add(info, read_log(info.path))
-            except Exception as exc:  # file hỏng, không đọc được
+            except Exception as exc:  # broken file, cannot be read
                 self.reports.append(FileReport(info, None, f"{type(exc).__name__}: {exc}"))
 
-    # ---- truy vấn ----
+    # ---- queries ----
     def keys(self) -> list[Key]:
         return sorted(self._parts)
 
@@ -67,7 +67,7 @@ class DataStore:
         return sorted({k[2] for k in self._parts if k[0] == serial and k[1] == log_type})
 
     def table(self, serial: str, log_type: str, system: str) -> pd.DataFrame:
-        """Bảng đã ghép theo thời gian. Giữ nguyên bản ghi trùng thời điểm, theo thứ tự trong file."""
+        """Table merged in time order. Records with equal timestamps are kept, in file order."""
         key = (serial, log_type, system)
         if key not in self._cache:
             parts = self._parts.get(key, [])
@@ -81,7 +81,7 @@ class DataStore:
 
     def time_extent(self, serial: str | None = None,
                     log_type: str | None = None) -> tuple[pd.Timestamp | None, pd.Timestamp | None]:
-        """Thời điểm đầu và cuối có dữ liệu; lọc theo thiết bị và Log Type nếu có."""
+        """First and last timestamp with data, optionally for one device and one Log Type."""
         lo = hi = None
         for s, lt, sy in self._parts:
             if (serial is None or s == serial) and (log_type is None or lt == log_type):
@@ -92,14 +92,14 @@ class DataStore:
         return lo, hi
 
     def columns_by_log_type(self, serial: str | None = None) -> dict[str, list[str]]:
-        """Tên thông số (bỏ đơn vị) có trong từng Log Type, gộp mọi System."""
+        """Parameter names (unit dropped) per Log Type, across all Systems."""
         out: dict[str, set[str]] = defaultdict(set)
         for s, lt, sy in self._parts:
             if serial is None or s == serial:
                 out[lt] |= {param_name(c) for c in self.table(s, lt, sy).columns if c != TIME_COL}
         return {lt: sorted(cols) for lt, cols in sorted(out.items())}
 
-    # ---- thống kê ----
+    # ---- statistics ----
     @property
     def data_lines(self) -> int:
         return sum(r.parsed.data_lines for r in self.reports if r.parsed)

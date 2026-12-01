@@ -1,4 +1,4 @@
-"""Điểm khởi chạy: python -m aps_log_analyzer (xem app/main.py)."""
+"""Entry point: python -m aps_log_analyzer (see app/main.py)."""
 
 from aps_log_analyzer.app.main import main
 

@@ -1,4 +1,4 @@
-"""Tên tiếng Việt, đơn vị và nhóm của các cột (config/parameters.json)."""
+"""Vietnamese names, units and groups of the log columns (config/parameters.json)."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from aps_log_analyzer.config import load_json, param_name
 @dataclass
 class ParamBook:
     params: dict[str, dict]
-    groups: dict[str, list[str]] = field(default_factory=dict)  # tên nhóm -> các thông số cùng đại lượng
+    groups: dict[str, list[str]] = field(default_factory=dict)  # group name -> parameters measuring the same quantity
 
     @classmethod
     def load(cls, name: str = "parameters.json") -> "ParamBook":
@@ -21,14 +21,14 @@ class ParamBook:
         return self.params.get(param_name(header), {})
 
     def unit(self, header: str) -> str:
-        """Đơn vị theo sách; nếu không có trong bảng thì lấy phần sau dấu '/' trong log."""
+        """Unit from the manual; falls back to the part after '/' in the log header."""
         info = self.info(header)
         if "unit" in info:
             return info["unit"]
         return header.split("/", 1)[1] if "/" in header else ""
 
     def title(self, header: str) -> str:
-        """Tiêu đề cột ngắn: 'VL1N (V)'."""
+        """Short column title: 'VL1N (V)'."""
         u = self.unit(header)
         return f"{param_name(header)} ({u})" if u else param_name(header)
 
@@ -38,14 +38,14 @@ class ParamBook:
         return "\n".join(p for p in parts if p)
 
     def group_of(self, header: str) -> str | None:
-        """Tên nhóm của một cột (vd 'Điện áp pha' cho VL1N), None nếu không thuộc nhóm nào."""
+        """Group of a column (e.g. 'Điện áp pha' for VL1N), None if it belongs to no group."""
         name = param_name(header)
         return next((g for g, members in self.groups.items() if name in members), None)
 
     def group_columns(self, columns: list[str]) -> list[tuple[str | None, list[str]]]:
-        """Gom các cột cùng nhóm lại, giữ thứ tự xuất hiện; cột không có nhóm đứng riêng.
+        """Gather columns of the same group, keeping first-seen order; ungrouped columns stand alone.
 
-        Trong mỗi nhóm, cột xếp theo thứ tự khai báo trong config (L1, L2, L3).
+        Within a group, columns follow the order declared in the config (L1, L2, L3).
         """
         out: list[tuple[str | None, list[str]]] = []
         index: dict[str, int] = {}

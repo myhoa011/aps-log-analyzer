@@ -1,4 +1,4 @@
-"""Tên file log và quét folder (SPEC R1)."""
+"""Log file names and folder scanning (SPEC R1)."""
 
 from datetime import date, datetime
 

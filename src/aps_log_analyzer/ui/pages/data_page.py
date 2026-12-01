@@ -1,7 +1,7 @@
-"""Màn hình Bảng dữ liệu: dữ liệu gốc theo Log Type và System, lọc theo thời gian, sắp xếp được.
+"""Data table screen: raw data by Log Type and System, filtered by time, sortable.
 
-Khoảng thời gian được giữ nguyên khi đổi Log Type / System, để so cùng một đoạn giữa các bảng.
-Logic chọn bảng, tiêu đề cột, lọc và xuất nằm ở viewmodels/data_table.py.
+The time range is kept when switching Log Type / System, to compare the same period across tables.
+Table choice, column titles, filtering and export live in viewmodels/data_table.py.
 """
 
 from __future__ import annotations
@@ -98,7 +98,7 @@ class DataPage(QWidget):
         self._device_changed(self.device.currentText())
 
     def _device_changed(self, serial: str) -> None:
-        # Khoảng thời gian của cả thiết bị (mọi bảng), để giữ nguyên khi đổi bảng
+        # Time range of the whole device (all tables), kept when switching tables
         lo, hi = self.store.time_extent(serial) if self.store else (None, None)
         self.time.blockSignals(True)
         self.time.set_extent(lo, hi)
@@ -122,7 +122,7 @@ class DataPage(QWidget):
         if self.store:
             systems = self.store.systems(self.device.currentText(), log_type)
             self.system.addItems(systems)
-            self.system.setCurrentIndex(vm.pick(systems, current))  # giữ System đang chọn nếu bảng mới cũng có
+            self.system.setCurrentIndex(vm.pick(systems, current))  # keep the selected System if the new table has it
         self.system.blockSignals(False)
         self._table_changed()
 
@@ -144,7 +144,7 @@ class DataPage(QWidget):
         self.view.resizeColumnsToContents()
         self.count.setText(vm.count_text(len(df), total))
 
-    # ---------- xuất file ----------
+    # ---------- export ----------
     def export_job(self) -> ExportJob:
         return vm.export_job(self.model.frame, self.selection(), self.store, self._headers)
 

@@ -1,4 +1,4 @@
-"""Dòng thời gian sự kiện từ log Stat Trig (SPEC R4)."""
+"""Event timeline from the Stat Trig logs (SPEC R4)."""
 
 import pandas as pd
 
@@ -25,10 +25,10 @@ def test_fault_sequence_ms_order(loaded_store, book):
 def test_long_warning_one_appear_one_clear(loaded_store, book):
     ev = events_for_device(loaded_store, SERIAL, book)
     w14 = ev[(ev["system"] == "APS") & (ev["kind"] == E.WARNING) & (ev["code"] == 14)]
-    # mỗi lần xuất hiện có đúng một lần hết sau đó, không lặp ở mỗi bản ghi
+    # every appearance is followed by exactly one clear, not repeated for every record
     actions = w14["action"].tolist()
     assert actions == [E.APPEAR, E.CLEAR] * (len(actions) // 2) + ([E.APPEAR] if len(actions) % 2 else [])
-    # cảnh báo 48 có từ đầu tới cuối 2 ngày: chỉ 1 sự kiện
+    # warning 48 is active from start to end of both days: a single event
     assert ev[(ev["system"] == "APS") & (ev["code"] == 48) & (ev["kind"] == E.WARNING)]["action"].tolist() == [E.PRESENT]
 
 

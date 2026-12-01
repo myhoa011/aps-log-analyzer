@@ -1,12 +1,12 @@
-"""Màn hình Sự kiện: danh sách lỗi, cảnh báo, đổi trạng thái theo thời gian, có bộ lọc.
+"""Events screen: errors, warnings and state changes over time, with filters.
 
-Bộ lọc gồm 3 nhóm, đọc từ trái sang phải:
-- Tìm + Thời gian (bộ lọc dùng chung, ngày và giờ là 2 ô riêng)
-- Loại: nút bật/tắt có màu giống màu dòng trong bảng, kèm số sự kiện
-- System: nút bật/tắt cho APS, APU 1…, kèm số sự kiện
-Nút "Xóa bộ lọc" đưa mọi thứ về mặc định.
+The filter has 3 groups, read left to right:
+- Search + time (shared time filter, date and time are separate fields)
+- Kind: toggle buttons coloured like the table rows, with event counts
+- System: toggle buttons for APS, APU 1…, with event counts
+"Xóa bộ lọc" resets everything.
 
-Lọc, đếm và chuẩn bị xuất nằm ở viewmodels/events.py; file này chỉ dựng widget và nối tín hiệu.
+Filtering, counting and export preparation live in viewmodels/events.py; this file only builds widgets and wires signals.
 """
 
 from __future__ import annotations
@@ -32,15 +32,15 @@ KIND_KEY = {E.ERROR: "error", E.WARNING: "warning", E.STATE: "state"}
 
 
 class EventsPage(QWidget):
-    event_activated = Signal(object)  # pd.Timestamp, dùng ở giai đoạn 3 để nhảy biểu đồ
+    event_activated = Signal(object)  # pd.Timestamp, used to jump to the chart
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.all: dict[str, pd.DataFrame] = {}
         self.system_boxes: dict[str, QPushButton] = {}
-        self._busy = False  # chặn apply lặp khi đang đặt nhiều giá trị cùng lúc
+        self._busy = False  # block repeated apply() while setting several values at once
 
-        # --- hàng 1: thiết bị, tìm, thời gian, xóa bộ lọc ---
+        # --- row 1: device, search, options, reset, export ---
         self.device_label = filter_label("Thiết bị")
         self.device = QComboBox()
         self.device.setMinimumWidth(150)
@@ -76,7 +76,7 @@ class EventsPage(QWidget):
         row_time.addWidget(self.time)
         row_time.addStretch()
 
-        # --- hàng 2: loại, system, tùy chọn ---
+        # --- row 2: kinds, systems ---
         self.kind_boxes = {k: chip(k, KIND_KEY[k], checked=True) for k in vm.KINDS}
         for b in self.kind_boxes.values():
             b.toggled.connect(self.apply)
@@ -104,7 +104,7 @@ class EventsPage(QWidget):
         pl.addLayout(row_time)
         pl.addLayout(row2)
 
-        # --- bảng ---
+        # --- table ---
         self.model = DataFrameModel(headers=HEADERS)
         self.view = QTableView()
         self.view.setModel(self.model)
@@ -130,14 +130,14 @@ class EventsPage(QWidget):
         lay.addLayout(info)
         lay.addWidget(self.view, 1)
 
-    # ---------- dữ liệu ----------
+    # ---------- data ----------
     def set_events(self, events: dict[str, pd.DataFrame]) -> None:
         self.all = events
         self.device.blockSignals(True)
         self.device.clear()
         self.device.addItems(list(events))
         self.device.blockSignals(False)
-        many = len(events) > 1  # chỉ hiện ô thiết bị khi có nhiều hơn 1 thiết bị
+        many = len(events) > 1  # show the device picker only when there is more than one device
         self.device_label.setVisible(many)
         self.device.setVisible(many)
         self._device_changed(self.device.currentText())
@@ -161,7 +161,7 @@ class EventsPage(QWidget):
             self.system_boxes[s] = b
         self.reset_filters()
 
-    # ---------- lọc ----------
+    # ---------- filtering ----------
     def reset_filters(self) -> None:
         self._busy = True
         self.search.clear()
@@ -175,7 +175,7 @@ class EventsPage(QWidget):
         self.apply()
 
     def current_filter(self) -> EventFilter:
-        """Đọc bộ lọc từ các ô trên màn hình."""
+        """Read the filter from the screen fields."""
         lo, hi = self.time.bounds()
         return EventFilter(lo=lo, hi=hi, search=self.search.text(),
                            kinds=[k for k, b in self.kind_boxes.items() if b.isChecked()],
@@ -207,7 +207,7 @@ class EventsPage(QWidget):
             b.setText(f"{s}  {by_sys.get(s, 0):,}")
         self.count.setText(vm.count_text(len(df), len(ev)))
 
-    # ---------- xuất file ----------
+    # ---------- export ----------
     def export_job(self) -> ExportJob:
         return vm.export_job(self.model.frame, self.device.currentText(), self.current_filter())
 

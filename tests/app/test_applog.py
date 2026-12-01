@@ -1,4 +1,4 @@
-"""Test nhật ký lỗi của app (SPEC R10)."""
+"""The app's error log (SPEC R10)."""
 
 import logging
 import sys
@@ -17,13 +17,13 @@ def test_log_goes_to_localappdata(tmp_path, monkeypatch):
         path = applog.setup_logging()
         assert path == tmp_path / "APSLogAnalyzer" / "logs" / "app.log"
         try:
-            raise ValueError("thử lỗi")
+            raise ValueError("test error")
         except ValueError:
-            sys.excepthook(*sys.exc_info())  # không có QApplication nên chỉ ghi log, không hiện hộp thoại
+            sys.excepthook(*sys.exc_info())  # no QApplication, so it only logs and shows no dialog
         applog._handler.flush()
         text = path.read_text(encoding="utf-8")
-        assert "Khởi động APS Log Analyzer" in text
-        assert "ValueError: thử lỗi" in text
+        assert "Starting APS Log Analyzer" in text
+        assert "ValueError: test error" in text
     finally:
         for h in list(root.handlers):
             if h not in before:

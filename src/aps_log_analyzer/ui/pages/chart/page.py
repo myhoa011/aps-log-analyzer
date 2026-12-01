@@ -1,14 +1,14 @@
-"""Màn hình Biểu đồ (SPEC R5, R6, R7).
+"""Chart screen (SPEC R5, R6, R7).
 
-Bên trái: chế độ, Log Type, System, thông số, tùy chọn. Bên phải: các khung biểu đồ xếp chồng,
-dùng chung trục thời gian, mỗi thông số một khung (không dùng 2 trục y trên một khung).
+Left: mode, Log Type, System, parameters, options. Right: stacked chart panels sharing the time axis;
+same-quantity parameters share a panel (never two y axes in one panel).
 
-Hai chế độ:
-- Theo thời gian: trục x là thời gian thật (hoặc chỉ ban ngày khi bật 'Bỏ 18:00–06:00').
-- So sánh ngày: một System, các ngày chồng lên nhau theo giờ trong ngày (0–24 h).
+Two modes:
+- Time: the x axis is real time (or daytime only when 'Bỏ 18:00–06:00' is on).
+- Day comparison: one System, days overlaid by hour of day (0-24 h).
 
-File này chỉ dựng widget, đọc lựa chọn thành ChartRequest và gọi phần vẽ.
-Dữ liệu từng khung tính ở viewmodels/chart.py; vẽ lên pyqtgraph ở render.py; trục x ở axes.py.
+This file only builds widgets, reads the selection into a ChartRequest and calls the renderer.
+Panel data is computed in viewmodels/chart.py; drawing is in render.py; x axes are in axes.py.
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ from aps_log_analyzer.viewmodels import chart as vm
 from aps_log_analyzer.viewmodels.chart import DAY_MODE, TIME_MODE, ChartRequest, PanelSpec
 from aps_log_analyzer.viewmodels.palette import system_color
 
-SYS_COLS = 3  # số nút System trên một hàng
+SYS_COLS = 3  # System buttons per row
 
 
 class ChartPage(QWidget):
@@ -50,12 +50,12 @@ class ChartPage(QWidget):
         self.system_chips: dict[str, QPushButton] = {}
         self.window = vm.DAY_WINDOW
         self.focus_time: pd.Timestamp | None = None
-        self.panels: list[PanelSpec] = []  # dữ liệu các khung đang vẽ
+        self.panels: list[PanelSpec] = []  # data of the panels currently drawn
         self._plots: list[pg.PlotItem] = []
         self._vlines: list[pg.InfiniteLine] = []
         self._busy = False
 
-        # ---------- bảng điều khiển bên trái ----------
+        # ---------- left control panel ----------
         self.mode_time = chip("Theo thời gian")
         self.mode_day = chip("So sánh ngày")
         self.mode_group = QButtonGroup(self)
@@ -67,11 +67,11 @@ class ChartPage(QWidget):
 
         self.log_type = QComboBox()
         self.log_type.currentTextChanged.connect(self._log_type_changed)
-        self.sys_box = QGridLayout()  # 3 nút một hàng, đủ chỗ cho APU 1…6 trong khung hẹp
+        self.sys_box = QGridLayout()  # 3 buttons per row: room for APU 1…6 in the narrow panel
         self.sys_box.setSpacing(6)
         for c in range(SYS_COLS):
             self.sys_box.setColumnStretch(c, 1)
-        self.sys_group = QButtonGroup(self)  # chỉ dùng ở chế độ so sánh ngày (chọn 1)
+        self.sys_group = QButtonGroup(self)  # only used in day comparison (pick one)
         self.sys_group.setExclusive(False)
 
         self.param_search = QLineEdit(placeholderText="Tìm thông số")
@@ -145,7 +145,7 @@ class ChartPage(QWidget):
         sl.addLayout(opts)
         sl.addWidget(self.btn_thresholds)
 
-        # ---------- vùng biểu đồ ----------
+        # ---------- chart area ----------
         self.time = TimeRangeFilter()
         self.time.changed.connect(self._time_changed)
         self.time_bar = QFrame()
@@ -189,7 +189,7 @@ class ChartPage(QWidget):
         lay.addWidget(side)
         lay.addLayout(right, 1)
 
-    # ================================================================ dữ liệu vào
+    # ================================================================ input data
     def set_data(self, store: DataStore, events: dict[str, pd.DataFrame]) -> None:
         self.store, self.events = store, events
         self.serial = store.serials()[0] if store.serials() else ""
@@ -272,7 +272,7 @@ class ChartPage(QWidget):
         self._hide_base_in_refs()
 
     def _hide_base_in_refs(self) -> None:
-        """Ngày gốc không nằm trong danh sách 'So với ngày'."""
+        """The base day is not listed under the comparison days."""
         base = self.day_base.currentData()
         self.day_refs.blockSignals(True)
         for i in range(self.day_refs.count()):
@@ -293,7 +293,7 @@ class ChartPage(QWidget):
         self.time.set_extent(lo, hi)
         self.time.blockSignals(False)
 
-    # ================================================================ lựa chọn
+    # ================================================================ selection
     def mode(self) -> int:
         return self.mode_group.checkedId()
 
@@ -316,7 +316,7 @@ class ChartPage(QWidget):
                 if self.day_refs.item(i).checkState() == Qt.Checked]
 
     def request(self) -> ChartRequest:
-        """Đọc toàn bộ lựa chọn trên màn hình."""
+        """Read the whole selection from the screen."""
         return ChartRequest(serial=self.serial, log_type=self.log_type.currentText(),
                             columns=self.selected_columns(), systems=self.selected_systems(), mode=self.mode(),
                             skip_night=self.skip_night.isChecked(), show_events=self.show_events.isChecked(),
@@ -361,7 +361,7 @@ class ChartPage(QWidget):
         self.day_widgets.setVisible(day)
         self.time_bar.setVisible(not day)
         self.show_events.setEnabled(not day)
-        # So sánh ngày: chỉ một System
+        # Day comparison: one System only
         self.sys_group.setExclusive(day)
         if day:
             chosen = self.selected_systems()
@@ -381,20 +381,20 @@ class ChartPage(QWidget):
             self._plots[0].setXRange(x0, x1, padding=0.01)
 
     def show_event(self, ts: pd.Timestamp, around_s: float = 120) -> None:
-        """Nhảy tới một thời điểm (từ trang Sự kiện): xem ±around_s giây và đánh dấu thời điểm đó."""
+        """Jump to a moment (from the Events page): show ±around_s seconds and mark that moment."""
         self.focus_time = pd.Timestamp(ts)
         if self.mode() != TIME_MODE:
             self.mode_time.setChecked(True)
         if self.skip_night.isChecked() and not vm.is_daytime(self.focus_time, self.window):
-            self.skip_night.setChecked(False)  # thời điểm ban đêm: phải hiện cả ban đêm
+            self.skip_night.setChecked(False)  # night-time moment: the night must be shown
         self.redraw()
         self.time.blockSignals(True)
         self.time.set_range(*vm.focus_window(self.focus_time, around_s))
-        self.time._edited()  # chuyển sang 'Tùy chọn'
+        self.time._edited()  # switch the picker to custom
         self.time.blockSignals(False)
         self._time_changed()
 
-    # ================================================================ vẽ
+    # ================================================================ drawing
     def redraw(self, *_) -> None:
         if self._busy or not self.store:
             return
@@ -421,7 +421,7 @@ class ChartPage(QWidget):
             return DayAxis(self.window)
         return TimeAxis()
 
-    # ---------- đọc giá trị khi rê chuột ----------
+    # ---------- read values on hover ----------
     def _mouse_moved(self, pos) -> None:
         if not self._plots:
             return
@@ -441,15 +441,15 @@ class ChartPage(QWidget):
         for p, spec in zip(self._plots, self.panels):
             render.set_title(p, spec, render.title_html(spec, x, text))
 
-    # ---------- lưu ảnh ----------
+    # ---------- save image ----------
     def chart_title(self) -> str:
-        """Dòng tiêu đề trên ảnh: thiết bị, Log Type, System và khoảng đang xem."""
+        """Title line on the image: device, Log Type, System and the visible range."""
         x0, x1 = self._plots[0].vb.viewRange()[0] if self._plots else (0, 0)
         refs = [f"{d:%d/%m/%Y}" for d in self.checked_ref_days()]
         return vm.chart_title(self.request(), x0, x1, self.day_base.currentText(), refs, self.window)
 
     def chart_image(self) -> QImage:
-        """Ảnh các khung biểu đồ, không có vạch rê chuột, kèm dòng tiêu đề ở trên."""
+        """Image of the chart panels without the hover line, with a title line on top."""
         for v in self._vlines:
             v.setVisible(False)
         self._update_titles(None)

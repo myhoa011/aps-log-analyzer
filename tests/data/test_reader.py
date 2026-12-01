@@ -6,7 +6,7 @@ import pytest
 from aps_log_analyzer.data import reader as R
 from aps_log_analyzer.data.reader import read_log
 
-# Số dòng đã kiểm chứng độc lập trên 2 file mẫu (SPEC R1, R2)
+# Row counts verified independently on the 2 sample files (SPEC R1, R2)
 DAY1 = {
     ("APS Ctrl Trig", "APS"): 104, ("APS Energy", "APS"): 1440, ("APS Stat 60s", "APS"): 1440,
     ("APS Stat Trig", "APS"): 39, ("APS Switching Cycles", "APS"): 8,
@@ -32,7 +32,7 @@ DAY2 = {
     ("APU Stat Trig", "APU 3"): 19, ("APU Stat Trig", "APU 4"): 641,
 }
 
-SCHEMA_WIDTHS = {  # số cột giá trị sau TimeStamp, kể cả Milliseconds
+SCHEMA_WIDTHS = {  # number of value columns after TimeStamp, including Milliseconds
     "APS Ctrl Trig": 20, "APS Energy": 14, "APS Stat 10s": 1, "APS Stat 60s": 9, "APS Stat Trig": 18,
     "APS Switching Cycles": 12, "APU Ctrl Trig": 15, "APU Stat 10s": 19, "APU Stat 60s": 6,
     "APU Stat Trig": 20, "APU Energy": 24,
@@ -48,15 +48,15 @@ def test_sample_counts(request, fixture, expected, total):
     assert p.read_counts == expected
     assert p.rejected == []
     assert p.bad_values == 0
-    # G4: không mất dòng ngầm
+    # G4: no silently lost rows
     assert p.read_total + len(p.rejected) == p.data_lines
 
 
 def test_schemas(sample_day1):
     p = read_log(sample_day1)
     assert {k: len(v) for k, v in p.schemas.items()} == SCHEMA_WIDTHS
-    assert p.schemas["APS Stat 60s"][0] == "Tamb/°C"  # ký tự ° đọc đúng từ cp1252
-    assert ("APS Stat 10s", "APS") not in p.tables  # nhóm có schema nhưng không có dữ liệu
+    assert p.schemas["APS Stat 60s"][0] == "Tamb/°C"  # the ° character decoded correctly from cp1252
+    assert ("APS Stat 10s", "APS") not in p.tables  # group with a schema but no data
 
 
 def test_milliseconds_merged_into_time(sample_day2):
@@ -89,14 +89,14 @@ SCHEMA = ("APU Stat Trig;APU;TimeStamp;Milliseconds/ms;OpState;Error1;Error2\n"
 def test_rejections_are_counted(tmp_path):
     body = (
         "APU Stat Trig;APU 1;2026-01-01 00:00:00;009;50;0;0\n"          # ok
-        "APU Stat Trig;APU 1;2026-01-01 00:00:01;019;50;0\n"            # thiếu cột
-        "APU Stat Trig;APU 1;2026-01-01 00:00:02;029;50;0;0;7\n"        # thừa cột
-        "APU Stat Trig;APU 1;2026-13-01 00:00:03;039;50;0;0\n"          # tháng 13
-        "APU Stat Trig;APU 1;2026-01-01 00:00:04;abc;50;0;0\n"          # mili giây sai
-        "APU Stat 60s;APU 1;2026-01-01 00:00:00;38.5;41.0;\n"           # ok, có ; thừa cuối dòng
-        "APU Stat 60s;APU 1;2026-01-01 00:01:00;x;41.0\n"               # ok, ô không phải số
-        "Mystery;APS;2026-01-01 00:00:00;1\n"                            # chưa có schema
-        "\n"                                                             # dòng trống: bỏ qua
+        "APU Stat Trig;APU 1;2026-01-01 00:00:01;019;50;0\n"            # missing column
+        "APU Stat Trig;APU 1;2026-01-01 00:00:02;029;50;0;0;7\n"        # extra column
+        "APU Stat Trig;APU 1;2026-13-01 00:00:03;039;50;0;0\n"          # month 13
+        "APU Stat Trig;APU 1;2026-01-01 00:00:04;abc;50;0;0\n"          # bad milliseconds
+        "APU Stat 60s;APU 1;2026-01-01 00:00:00;38.5;41.0;\n"           # ok, trailing ; at end of line
+        "APU Stat 60s;APU 1;2026-01-01 00:01:00;x;41.0\n"               # ok, non-numeric cell
+        "Mystery;APS;2026-01-01 00:00:00;1\n"                            # no schema yet
+        "\n"                                                             # empty line: skipped
     )
     p = read_log(_write(tmp_path, HEADER + SCHEMA + body))
     assert p.data_lines == 8

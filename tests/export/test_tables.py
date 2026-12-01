@@ -1,4 +1,4 @@
-"""Xuất CSV / XLSX (SPEC R8): đúng số dòng, số không bị làm tròn, tách sheet khi quá giới hạn."""
+"""CSV / XLSX export (SPEC R8): exact row counts, no rounding, sheet split past the limit."""
 
 import math
 
@@ -26,7 +26,7 @@ HEADERS = {"time": "Thời điểm", "VL1N/V": "VL1N (V)", "OpState": "OpState"}
 def test_csv_keeps_exact_values(frame, tmp_path):
     p = export_csv(frame, tmp_path / "a.csv", HEADERS)
     raw = p.read_bytes()
-    assert raw.startswith(b"\xef\xbb\xbf")  # BOM để Excel đọc đúng tiếng Việt
+    assert raw.startswith(b"\xef\xbb\xbf")  # BOM so Excel reads Vietnamese correctly
     lines = raw.decode("utf-8-sig").splitlines()
     assert lines[0] == "Thời điểm;VL1N (V);OpState"
     assert lines[1] == "2026-08-11 13:29:32.389;382.1751;50"
@@ -47,13 +47,13 @@ def test_xlsx_rows_values_and_info(frame, tmp_path):
     assert rows[0] == ("Thời điểm", "VL1N (V)", "OpState")
     assert len(rows) - 1 == len(frame)
     assert rows[1][1] == 382.1751 and rows[2][1] == 7.822129e-05 and rows[3][1] is None
-    assert rows[1][0].microsecond == 389000  # giữ mili giây
+    assert rows[1][0].microsecond == 389000  # milliseconds kept
     assert ws["A2"].number_format.endswith(".000")
     assert wb["Thông tin"]["B1"].value == "APS-000346"
 
 
 def test_xlsx_splits_sheets(frame, tmp_path):
-    big = pd.concat([frame] * 5, ignore_index=True)  # 15 dòng, giới hạn giả 5 dòng/sheet (4 dữ liệu + tiêu đề)
+    big = pd.concat([frame] * 5, ignore_index=True)  # 15 rows, fake limit of 5 rows/sheet (4 data + header)
     p, n = export_xlsx(big, tmp_path / "b.xlsx", HEADERS, sheet="Dữ liệu", max_rows=5)
     assert n == math.ceil(15 / 4)
     wb = load_workbook(p)

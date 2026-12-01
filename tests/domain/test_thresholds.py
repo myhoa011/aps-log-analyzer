@@ -1,4 +1,4 @@
-"""Ngưỡng do người dùng cài: đọc, ghi (SPEC R7)."""
+"""User-defined thresholds: load and save (SPEC R7)."""
 
 from aps_log_analyzer.domain import thresholds as T
 from aps_log_analyzer.domain.thresholds import load_thresholds
