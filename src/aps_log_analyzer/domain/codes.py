@@ -1,4 +1,4 @@
-"""Decode OpState, error and warning codes using config/codes.json."""
+"""Decode OpState, error and warning codes using resources/codes.json."""
 
 from __future__ import annotations
 

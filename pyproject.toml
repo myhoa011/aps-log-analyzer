@@ -21,6 +21,7 @@ dev = [
     "pyinstaller>=6",
     "pypdf>=4",
     "ruff>=0.14",
+    "markdown>=3.5",  # tools/build_guide.py
 ]
 
 [project.scripts]
@@ -33,6 +34,7 @@ version = {attr = "aps_log_analyzer.__version__"}
 where = ["src"]
 
 [tool.setuptools.package-data]
+"aps_log_analyzer" = ["resources/*.json"]
 "aps_log_analyzer.ui.theme" = ["assets/*.svg"]
 
 [tool.pytest.ini_options]

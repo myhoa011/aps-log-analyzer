@@ -37,27 +37,28 @@ def test_parse_release_picks_zip_and_digest():
 
 
 def test_config(monkeypatch, tmp_path):
-    (tmp_path / "update.json").write_text('{"repo": "owner/aps-log-analyzer", "check_on_start": false}',
-                                          encoding="utf-8")
-    monkeypatch.setattr("aps_log_analyzer.config.config_dir", lambda: tmp_path)
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    (tmp_path / "APSLogAnalyzer").mkdir()
+    (tmp_path / "APSLogAnalyzer" / "update.json").write_text(
+        '{"repo": "owner/aps-log-analyzer", "check_on_start": false}', encoding="utf-8")
     cfg = UpdateConfig.load()
     assert cfg.enabled and cfg.repo == "owner/aps-log-analyzer" and not cfg.check_on_start
     assert not UpdateConfig("không hợp lệ").enabled and not UpdateConfig("").enabled
 
 
-def test_shipped_config_is_valid():
+def test_shipped_config_is_valid(monkeypatch, tmp_path):
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
     assert UpdateConfig.load().enabled
 
 
 # ---------------------------------------------------------------- download, extract
 def make_app(folder: Path, version: str) -> Path:
-    """A fake app build: exe, _internal, config."""
-    (folder / "_internal").mkdir(parents=True)
-    (folder / "config").mkdir()
+    """A fake app build: exe, _internal (with the shipped resources) and a user guide."""
+    (folder / "_internal" / "aps_log_analyzer" / "resources").mkdir(parents=True)
     (folder / I.EXE).write_text(f"exe {version}")
     (folder / "_internal" / "lib.pyd").write_text(f"lib {version}")
-    (folder / "config" / "codes.json").write_text(f"codes {version}")
-    (folder / "config" / "thresholds.json").write_text(f"thresholds {version}")
+    (folder / "_internal" / "aps_log_analyzer" / "resources" / "codes.json").write_text(f"codes {version}")
+    (folder / "HUONG_DAN_SU_DUNG.pdf").write_text(f"guide {version}")
     return folder
 
 
@@ -99,16 +100,19 @@ def test_extract_finds_app_and_blocks_zip_slip(tmp_path):
 
 
 # ---------------------------------------------------------------- thay file
-def test_apply_update_replaces_files_and_keeps_user_thresholds(tmp_path):
+def test_apply_update_replaces_files(tmp_path):
     installed = make_app(tmp_path / "D" / "APSLogAnalyzer", "0.2.0")
     (installed / "_internal" / "old_only.pyd").write_text("old")
+    (installed / "config").mkdir()  # 0.1.0 layout: left alone (thresholds migrate from here)
+    (installed / "config" / "thresholds.json").write_text("user thresholds")
     new = make_app(tmp_path / "staging" / "APSLogAnalyzer", "0.3.0")
     I.apply_update(new, installed)
     assert (installed / I.EXE).read_text() == "exe 0.3.0"
     assert (installed / "_internal" / "lib.pyd").read_text() == "lib 0.3.0"
     assert not (installed / "_internal" / "old_only.pyd").exists()  # _internal is replaced entirely, not merged
-    assert (installed / "config" / "codes.json").read_text() == "codes 0.3.0"
-    assert (installed / "config" / "thresholds.json").read_text() == "thresholds 0.2.0"  # user thresholds
+    assert (installed / "_internal" / "aps_log_analyzer" / "resources" / "codes.json").read_text() == "codes 0.3.0"
+    assert (installed / "HUONG_DAN_SU_DUNG.pdf").read_text() == "guide 0.3.0"
+    assert (installed / "config" / "thresholds.json").read_text() == "user thresholds"
     assert not (installed / "_internal.old").exists() and not (installed / f"{I.EXE}.old").exists()
 
 

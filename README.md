@@ -56,20 +56,31 @@ python -m aps_log_analyzer.app.cli thresholds samples
 
 ```
 src/aps_log_analyzer/
-  config.py      location of the config/ folder, JSON loading
+  config.py      where files live: shipped resources, user folder, overrides
+  resources/     shipped data: code tables, parameter units/groups, default thresholds, update source
   data/          log reading: file names, CSV reader, DataStore
-  domain/        device knowledge from config/: code tables, units and parameter groups, thresholds
+  domain/        device knowledge from resources/: code tables, units and parameter groups, thresholds
   analysis/      events, threshold violations, plot series, daytime-only axis
   export/        CSV / XLSX writers, file names
   update/        auto-update from GitHub Releases (check, download, verify, replace files)
   viewmodels/    per-screen state and logic (filtering, chart panels…), no Qt
   ui/            PySide6 interface: main_window, theme/, common/ (shared widgets), pages/
   app/           startup, error log, packaged self-test (--smoke), CLI
-config/          code tables, parameter units/groups, thresholds, update source (editable without rebuilding)
+guide/           Vietnamese user guide (Markdown, screenshots, PDF shipped with the app)
+CHANGELOG.md     Vietnamese release notes, one section per version (used for GitHub Releases)
 samples/         real sample logs for the tests (local only, not in git)
 tests/           pytest suite, mirroring src/
-tools/           build script, code-table extraction from the vendor PDF
+tools/           build the app and the guide, guide screenshots, release notes, code-table extraction
 ```
+
+### Shipped data and user data
+
+- Shipped data lives in the package (`src/aps_log_analyzer/resources/`) and is replaced by every update.
+- User data lives in `%LOCALAPPDATA%\APSLogAnalyzer\` and an update never touches it: thresholds saved from
+  the app (`thresholds.json`), `logs/app.log`, downloaded updates (`update/`).
+- A resource file copied into the user folder (e.g. `codes.json`) overrides the shipped one, so tables can be
+  edited without rebuilding. Delete the copy to go back to the shipped version.
+- Thresholds edited in version 0.1.0 (stored in `config/` next to the exe) are moved to the user folder.
 
 Dependency direction: `app → ui → viewmodels → analysis / export / update → domain → data → config`.
 A layer may import only the layers below it, and the layers below `ui` never import Qt, so the logic is
@@ -84,7 +95,7 @@ Code, comments, logs and commit messages are in English; only text shown in the 
 python tools/build_exe.py
 ```
 
-Produces `dist/APSLogAnalyzer/` (PyInstaller onedir, with `config/` next to `APSLogAnalyzer.exe`) and
+Produces `dist/APSLogAnalyzer/` (PyInstaller onedir, with the user guide PDF next to `APSLogAnalyzer.exe`) and
 `dist/APSLogAnalyzer-<version>-win64.zip`. The script then runs the built exe with `--smoke samples`
 (load, plot, export XLSX/CSV/PNG, exit) and stops if that fails. Without sample logs (e.g. on GitHub Actions)
 the self-test only checks that the app starts and finds its config, icons and export libraries.
@@ -98,19 +109,32 @@ The version lives in one place: `__version__` in `src/aps_log_analyzer/__init__.
 To publish a release:
 
 1. Bump `__version__` (e.g. `0.2.0` → `0.3.0`).
-2. Commit and push to `main`.
+2. Add a `## [0.3.0] - <date>` section to `CHANGELOG.md`: short notes for the app's users, in Vietnamese
+   (they appear in the app's update dialog). `tests/test_changelog.py` fails until the section exists.
+3. Commit and push to `main`.
 
 The GitHub Actions workflow (`.github/workflows/release.yml`) tests every push. When `__version__` has no
 `v<version>` tag yet, it also builds the app on Windows, creates the tag and publishes a GitHub Release with
-`APSLogAnalyzer-<version>-win64.zip`; the release notes are the commit subjects since the previous tag.
+`APSLogAnalyzer-<version>-win64.zip`; the release notes are that version's `CHANGELOG.md` section
+(`tools/release_notes.py`), and the release is refused if the section is missing.
 
-Installed apps check the latest release of the repository named in `config/update.json` a few seconds after
+Installed apps check the latest release of the repository named in `resources/update.json` a few seconds after
 startup (silently skipped when offline) and offer **Cập nhật ngay** (update now). The update is downloaded to
 `%LOCALAPPDATA%\APSLogAnalyzer\update`, verified against the SHA-256 digest GitHub reports for the asset,
-and then the new version replaces the installed files after the running app exits, keeping the user's
-`config/thresholds.json`, and restarts the app. If copying fails, the old version is restored. The repository
+and then the new version replaces the installed files after the running app exits and restarts the app
+(user data is outside the install folder). If copying fails, the old version is restored. The repository
 must be public so the app can read releases without a token. Versions before 0.2.0 have no updater and must
 be replaced manually once.
+
+## User guide
+
+`guide/HUONG_DAN_SU_DUNG.md` is the Vietnamese user guide; its PDF is committed and shipped with the app.
+After UI changes:
+
+```bash
+python tools/guide_screenshots.py   # needs the sample logs
+python tools/build_guide.py         # Markdown -> PDF with headless Chrome or Edge
+```
 
 ## Updating the code tables from the manual
 
@@ -118,5 +142,5 @@ be replaced manually once.
 python tools/extract_codes.py "path/to/SINACON_PV_Operating_Instructions.pdf"
 ```
 
-Review `config/codes.json` against the PDF afterwards. Codes missing from the table are shown as
+Review `src/aps_log_analyzer/resources/codes.json` against the PDF afterwards. Codes missing from the table are shown as
 "Mã N (chưa có mô tả)" (no description yet).

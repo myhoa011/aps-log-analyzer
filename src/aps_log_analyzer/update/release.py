@@ -1,7 +1,7 @@
 """Read the latest GitHub Release and compare versions.
 
 Releases are created by GitHub Actions (.github/workflows/release.yml): tag 'v0.3.0' with the asset
-'APSLogAnalyzer-0.3.0-win64.zip'. The repo must be public so the app can read it without a token.
+'APSLogAnalyzer-0.3.0-win64.zip'. The repo (resources/update.json) must be public so the app can read it without a token.
 Without Internet the check fails within a few seconds and the app carries on normally.
 """
 
@@ -61,6 +61,20 @@ def parse_version(text: str) -> tuple[int, ...]:
 
 def is_newer(candidate: str, current: str = __version__) -> bool:
     return parse_version(candidate) > parse_version(current)
+
+
+def plain_notes(markdown: str) -> str:
+    """Release notes (a CHANGELOG.md section) as plain text for a message box."""
+    out = []
+    for line in markdown.splitlines():
+        line = re.sub(r"\*\*(.+?)\*\*", r"\1", line).replace("`", "")
+        if line.startswith("#"):
+            line = line.lstrip("#").strip()
+        elif line.lstrip().startswith("- "):
+            indent = len(line) - len(line.lstrip())
+            line = " " * indent + "• " + line.lstrip()[2:]
+        out.append(line.rstrip())
+    return "\n".join(out).strip()
 
 
 def parse_release(data: dict) -> Release | None:

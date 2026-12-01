@@ -3,9 +3,9 @@
 Windows cannot overwrite a running .exe, so the new version replaces the files itself:
 1. The running app downloads the zip to %LOCALAPPDATA%\\APSLogAnalyzer\\update\\<version>\\ and extracts it.
 2. It starts the extracted new version with --apply-update <install folder> <pid> and exits.
-3. The new version waits for the old app to exit, copies itself over the install folder (keeping the
-   user's thresholds), restarts the app from the install folder and exits. On the next start the app
-   deletes the temporary folder.
+3. The new version waits for the old app to exit, copies itself over the install folder, restarts the
+   app from the install folder and exits. On the next start the app deletes the temporary folder.
+User data lives outside the install folder (config.user_dir), so an update never touches it.
 If copying fails half-way, the old version is restored.
 """
 
@@ -22,11 +22,11 @@ import zipfile
 from pathlib import Path
 from typing import Callable
 
+from aps_log_analyzer.config import user_dir
 from aps_log_analyzer.update.release import USER_AGENT, Release
 
 EXE = "APSLogAnalyzer.exe"
 INTERNAL = "_internal"
-KEEP = ("config/thresholds.json",)  # user data edited in the app: never overwritten by an update
 CHUNK = 256 * 1024
 
 
@@ -35,8 +35,7 @@ class UpdateError(Exception):
 
 
 def staging_root() -> Path:
-    base = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
-    return Path(base) / "APSLogAnalyzer" / "update"
+    return user_dir() / "update"
 
 
 def installed_dir() -> Path | None:
@@ -128,13 +127,12 @@ def wait_for_exit(pid: int, timeout_s: float = 60) -> bool:
     return False
 
 
-def apply_update(src: Path, dst: Path, keep: tuple[str, ...] = KEEP) -> None:
+def apply_update(src: Path, dst: Path) -> None:
     """Copy the new version (src) over the install folder (dst). Restore the old version on failure."""
     if not (src / EXE).is_file() or not (src / INTERNAL).is_dir():
         raise UpdateError(f"Không thấy bản mới trong {src}")
     if not (dst / EXE).is_file():
         raise UpdateError(f"{dst} không phải folder cài APS Log Analyzer")
-    saved = {rel: (dst / rel).read_bytes() for rel in keep if (dst / rel).is_file()}
     moved: list[tuple[Path, Path]] = []  # (old item, where it was moved aside)
     try:
         for name in (INTERNAL, EXE):  # move the old version aside instead of deleting it right away
@@ -151,8 +149,6 @@ def apply_update(src: Path, dst: Path, keep: tuple[str, ...] = KEEP) -> None:
                 shutil.copytree(item, target, dirs_exist_ok=True)
             else:
                 shutil.copy2(item, target)
-        for rel, data in saved.items():
-            (dst / rel).write_bytes(data)
     except Exception:
         for old, aside in reversed(moved):
             if old.is_dir():

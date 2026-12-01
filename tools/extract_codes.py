@@ -1,4 +1,4 @@
-"""Extract the error and warning code tables from the SINACON PV manual (PDF) into config/codes.json.
+"""Extract the error and warning code tables from the SINACON PV manual (PDF) into src/aps_log_analyzer/resources/codes.json.
 
 Run once (or when a new edition of the manual is available):
 
@@ -20,7 +20,7 @@ from pathlib import Path
 from pypdf import PdfReader
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "config" / "codes.json"
+OUT = ROOT / "src" / "aps_log_analyzer" / "resources" / "codes.json"
 
 # Manual pages 158-159: state table of the inverter subunit (APU)
 APU_OPSTATE = {

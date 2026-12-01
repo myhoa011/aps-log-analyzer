@@ -7,7 +7,6 @@ Qt warnings and every uncaught exception. Keeps at most 5 files x 1 MB; older fi
 from __future__ import annotations
 
 import logging
-import os
 import platform
 import sys
 import threading
@@ -15,14 +14,14 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
 from aps_log_analyzer import __version__
+from aps_log_analyzer.config import user_dir
 
 log = logging.getLogger("aps_log_analyzer")
 _handler: logging.Handler | None = None
 
 
 def log_dir() -> Path:
-    base = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
-    return Path(base) / "APSLogAnalyzer" / "logs"
+    return user_dir() / "logs"
 
 
 def log_file() -> Path:

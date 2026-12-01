@@ -1,6 +1,7 @@
 # Test on every push / pull request. When __version__ in src/aps_log_analyzer/__init__.py is a version
 # that has no tag yet and the push is on main: build the Windows app, tag v<version> and publish a GitHub
-# Release with APSLogAnalyzer-<version>-win64.zip. Installed apps find that release and offer to update.
+# Release with APSLogAnalyzer-<version>-win64.zip and the CHANGELOG.md section of that version as notes.
+# Installed apps find that release and offer to update.
 name: Test, build and release
 
 on:
@@ -58,13 +59,11 @@ jobs:
             echo "New version v$v will be released."
           fi
 
-      - name: Release notes
+      - name: Release notes from CHANGELOG.md
         if: steps.ver.outputs.release == 'true' && github.ref == 'refs/heads/main'
         shell: bash
         run: |
-          prev=$(git describe --tags --abbrev=0 2>/dev/null || true)
-          range=${prev:+$prev..HEAD}
-          { echo "Changes:"; git log --no-merges --pretty='- %s' $range | head -n 40; } > release-notes.md
+          python tools/release_notes.py "${{ steps.ver.outputs.version }}" > release-notes.md
           cat release-notes.md
 
       - name: Build Windows app

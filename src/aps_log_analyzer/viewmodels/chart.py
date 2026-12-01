@@ -4,7 +4,7 @@ The screen reads its widgets into a ChartRequest and calls build_panels() to get
 the renderer (ui/pages/chart/render.py) only puts them on pyqtgraph.
 
 Each panel is a group of parameters measuring the same quantity (e.g. VL1N, VL2N, VL3N; groups are
-declared in config/parameters.json); ungrouped parameters get their own panel. Within a panel:
+declared in resources/parameters.json); ungrouped parameters get their own panel. Within a panel:
 - several Systems (or days): colour by System / day, line style by parameter;
 - one System (or one day): colour by parameter, solid lines.
 

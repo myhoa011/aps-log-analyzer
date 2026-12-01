@@ -1,4 +1,6 @@
-"""User-defined thresholds (config/thresholds.json): definition, load, save. The app never sets thresholds itself.
+"""User-defined thresholds: definition, load, save. The app never sets thresholds itself.
+
+Defaults ship in resources/thresholds.json; thresholds saved from the app go to the user folder.
 
 Finding violating segments lives in analysis/violations.py.
 """
@@ -9,7 +11,7 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from aps_log_analyzer.config import load_json, param_name
+from aps_log_analyzer.config import load_json, migrate_legacy, param_name, save_user_json
 from aps_log_analyzer.data.reader import TIME_COL
 
 
@@ -28,20 +30,18 @@ class Threshold:
 
 
 def load_thresholds(name: str = "thresholds.json") -> list[Threshold]:
+    """Thresholds saved by the user, or the shipped defaults when the user has not saved any."""
+    migrate_legacy(name)
     return [Threshold(**t) for t in load_json(name).get("thresholds", [])]
 
 
 def save_thresholds(items: list[Threshold], name: str = "thresholds.json") -> None:
-    """Write the threshold list back, keeping the file's '_note'."""
-    import json
+    """Save to the user folder (see config.user_dir), keeping the file's '_note'."""
     from dataclasses import asdict
 
-    from aps_log_analyzer.config import config_dir
-
-    path = config_dir() / name
-    data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    data = load_json(name)
     data["thresholds"] = [asdict(t) for t in items]
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    save_user_json(name, data)
 
 
 def find_column(df: pd.DataFrame, parameter: str) -> str | None:

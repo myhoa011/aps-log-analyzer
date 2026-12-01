@@ -13,7 +13,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox, QProgressDialog, QWidge
 from aps_log_analyzer import __version__
 from aps_log_analyzer.ui.common.export_dialogs import settings
 from aps_log_analyzer.update import install as I
-from aps_log_analyzer.update.release import Release, UpdateConfig, check
+from aps_log_analyzer.update.release import Release, UpdateConfig, check, plain_notes
 
 log = logging.getLogger(__name__)
 MAX_NOTES = 1200  # release-note characters shown in the dialog
@@ -95,7 +95,7 @@ class UpdateController(QObject):
         if not self.config.enabled:
             if not silent:
                 QMessageBox.information(self.parent_widget, "Cập nhật",
-                                        "Chưa cài nơi lấy bản cập nhật (config/update.json).")
+                                        "Chưa cài nơi lấy bản cập nhật.")
             return
         self._silent = silent
         worker = _CheckWorker(self.config)
@@ -131,7 +131,8 @@ class UpdateController(QObject):
         box.setIcon(QMessageBox.Information)
         box.setWindowTitle("Có bản cập nhật")
         box.setText(f"Đã có bản {rel.version} (bạn đang dùng {__version__}).")
-        notes = rel.notes[:MAX_NOTES] + ("…" if len(rel.notes) > MAX_NOTES else "")
+        text = plain_notes(rel.notes)
+        notes = text[:MAX_NOTES] + ("…" if len(text) > MAX_NOTES else "")
         if not can_install:
             notes += ("\n\nBản này không tự cập nhật được (chạy từ mã nguồn hoặc folder cài không cho ghi). "
                       "Hãy tải bản mới trên trang phát hành.")

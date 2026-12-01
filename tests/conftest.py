@@ -1,8 +1,13 @@
 """Shared fixtures: sample files, code book, loaded sample data (loaded once per test session)."""
 
+import os
+import tempfile
 from pathlib import Path
 
 import pytest
+
+# Tests never read or write the real user folder (%LOCALAPPDATA%\APSLogAnalyzer): use a temp folder.
+os.environ["LOCALAPPDATA"] = tempfile.mkdtemp(prefix="aps_test_lad_")
 
 from aps_log_analyzer.analysis.events import events_for_device
 from aps_log_analyzer.data.filenames import scan_folder

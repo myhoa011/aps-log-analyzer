@@ -1,4 +1,4 @@
-"""Vietnamese names, units and groups of the log columns (config/parameters.json)."""
+"""Vietnamese names, units and groups of the log columns (resources/parameters.json)."""
 
 from __future__ import annotations
 
