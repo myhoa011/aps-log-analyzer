@@ -1,0 +1,83 @@
+# Test on every push / pull request. When __version__ in src/aps_log_analyzer/__init__.py is a version
+# that has no tag yet and the push is on main: build the Windows app, tag v<version> and publish a GitHub
+# Release with APSLogAnalyzer-<version>-win64.zip. Installed apps find that release and offer to update.
+name: Test, build and release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write  # create tags and releases
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # need existing tags and history for release notes
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: constraints.txt
+
+      - name: Install (pinned versions)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]" -c constraints.txt
+
+      - name: Lint
+        run: ruff check src tests tools
+
+      - name: Test
+        run: pytest -q
+
+      - name: Read version
+        id: ver
+        shell: bash
+        run: |
+          v=$(python -c "import aps_log_analyzer; print(aps_log_analyzer.__version__)")
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          if git rev-parse -q --verify "refs/tags/v$v" > /dev/null; then
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "v$v is already released; nothing to publish."
+          else
+            echo "release=true" >> "$GITHUB_OUTPUT"
+            echo "New version v$v will be released."
+          fi
+
+      - name: Release notes
+        if: steps.ver.outputs.release == 'true' && github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          prev=$(git describe --tags --abbrev=0 2>/dev/null || true)
+          range=${prev:+$prev..HEAD}
+          { echo "Changes:"; git log --no-merges --pretty='- %s' $range | head -n 40; } > release-notes.md
+          cat release-notes.md
+
+      - name: Build Windows app
+        if: steps.ver.outputs.release == 'true' && github.ref == 'refs/heads/main'
+        run: python tools/build_exe.py
+
+      - name: Publish release
+        if: steps.ver.outputs.release == 'true' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          name: APS Log Analyzer ${{ steps.ver.outputs.version }}
+          body_path: release-notes.md
+          files: dist/APSLogAnalyzer-${{ steps.ver.outputs.version }}-win64.zip
+          fail_on_unmatched_files: true

@@ -1,4 +1,4 @@
-# Tài liệu (spec, plan, tài liệu nguồn, file làm rõ): chỉ giữ trên máy, không commit
+# Project documents (spec, plan, source manuals, user guide): kept locally, never committed
 docs/
 
 # Python
@@ -7,16 +7,22 @@ __pycache__/
 .venv/
 *.egg-info/
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
 
-# Build / đóng gói
+# Build / packaging (PyInstaller output, release zips, local update tests)
 build/
 dist/
 *.spec
 
-# Bộ nhớ đệm dữ liệu của app
+# App data cache
 .cache/
 
 # Editor / OS
 .vscode/
 .idea/
 Thumbs.db
+Desktop.ini
+.DS_Store

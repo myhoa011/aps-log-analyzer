@@ -1,42 +1,48 @@
 # APS Log Analyzer
 
-Ứng dụng desktop Windows chạy offline, dùng để xem và so sánh log CSV của inverter Siemens SINACON PV (APS/APU).
+Offline Windows desktop app for viewing and comparing the CSV logs of Siemens SINACON PV solar inverters
+(APS / APU). It lists errors, warnings and state changes, plots parameters over time, compares APUs with each
+other and days with days, and exports tables and charts. The app only shows the data; the engineer draws the
+conclusions. The user interface is in Vietnamese.
 
-## Cài đặt môi trường phát triển
+## Features
+
+- Load a folder of `Serial_YYYYMMDD_hhmmss.csv` logs, pick a device and a day range; every rejected line is
+  counted with a reason.
+- Event timeline built from the `Stat Trig` logs (errors / warnings appearing and clearing, OpState changes),
+  with code descriptions from the vendor manual.
+- Charts: stacked panels on a shared time axis, same-quantity parameters in one panel (e.g. VL1N/VL2N/VL3N),
+  hide 18:00–06:00, day-over-day comparison, user thresholds with violation markers.
+- Raw data table by Log Type and System; export to XLSX / CSV and charts to PNG.
+- Packaged as a self-contained folder (PyInstaller); updates itself from GitHub Releases.
+
+## Development
+
+Requires Python 3.11+ on Windows.
 
 ```bash
 python -m venv .venv
 .venv\Scripts\activate
-pip install -e ".[dev]"
+pip install -e ".[dev]" -c constraints.txt
 ```
 
-## Chạy kiểm thử
-
-```bash
-pytest
-```
-
-## Chạy app
+Run the app (optionally with a log folder preselected):
 
 ```bash
 python -m aps_log_analyzer
+python -m aps_log_analyzer samples
 ```
 
-Có thể truyền sẵn một folder log để mở nhanh khi thử: `python -m aps_log_analyzer samples`
-
-## Đóng gói bản chạy cho Windows
+Run the checks:
 
 ```bash
-python tools/build_exe.py
+ruff check src tests tools
+pytest
 ```
 
-Tạo `dist/APSLogAnalyzer/` (PyInstaller dạng onedir, có `config/` cạnh file `.exe`) và `dist/APSLogAnalyzer-<phiên bản>-win64.zip`.
-Script tự chạy `APSLogAnalyzer.exe --smoke samples` (nạp, vẽ, xuất XLSX/CSV/PNG rồi thoát) và dừng nếu không đạt.
-Nếu có `docs/HUONG_DAN_SU_DUNG.pdf` thì chép kèm vào bản phát hành.
+UI tests run Qt offscreen. `tests/test_architecture.py` enforces the layer rules below.
 
-Nhật ký lỗi của app: `%LOCALAPPDATA%\APSLogAnalyzer\logs\app.log`.
-
-## Kiểm tra lớp dữ liệu bằng dòng lệnh
+Command-line checks of the data layer:
 
 ```bash
 python -m aps_log_analyzer.app.cli summary samples
@@ -44,42 +50,70 @@ python -m aps_log_analyzer.app.cli events samples --start "2026-08-11 13:29" --e
 python -m aps_log_analyzer.app.cli thresholds samples
 ```
 
-## Cập nhật bảng mã từ sách hướng dẫn
-
-```bash
-python tools/extract_codes.py "đường-dẫn/SINACON_PV_Operating_Instructions.pdf"
-```
-
-Sau khi chạy, soát lại `config/codes.json` với PDF. Mã không có trong bảng sẽ hiện "Mã N (chưa có mô tả)".
-
-## Cấu trúc
+## Project structure
 
 ```
 src/aps_log_analyzer/
-  config.py      đường dẫn folder config/, đọc file JSON
-  data/          đọc log: tên file, bộ đọc CSV, kho dữ liệu (DataStore)
-  domain/        kiến thức thiết bị lấy từ config/: bảng mã, đơn vị, ngưỡng
-  analysis/      tính toán: sự kiện, vi phạm ngưỡng, dữ liệu vẽ, trục 'chỉ ban ngày'
-  export/        ghi CSV / XLSX, đặt tên file
-  viewmodels/    logic từng màn hình (lọc, đếm, dữ liệu từng khung biểu đồ…), không dùng Qt
-  ui/            giao diện PySide6
-    main_window.py
-    theme/       màu, QSS, icon
-    common/      widget dùng chung, model bảng, bộ lọc thời gian, luồng nền, hộp thoại lưu file
-    pages/       các trang: Nạp dữ liệu, Sự kiện, Bảng dữ liệu, hộp thoại ngưỡng, chart/ (Biểu đồ)
-  app/           khởi động app, nhật ký lỗi, tự kiểm tra (--smoke), dòng lệnh (cli)
+  config.py      location of the config/ folder, JSON loading
+  data/          log reading: file names, CSV reader, DataStore
+  domain/        device knowledge from config/: code tables, units and parameter groups, thresholds
+  analysis/      events, threshold violations, plot series, daytime-only axis
+  export/        CSV / XLSX writers, file names
+  update/        auto-update from GitHub Releases (check, download, verify, replace files)
+  viewmodels/    per-screen state and logic (filtering, chart panels…), no Qt
+  ui/            PySide6 interface: main_window, theme/, common/ (shared widgets), pages/
+  app/           startup, error log, packaged self-test (--smoke), CLI
+config/          code tables, parameter units/groups, thresholds, update source (editable without rebuilding)
+samples/         sample logs used by the tests
+tests/           pytest suite, mirroring src/
+tools/           build script, code-table extraction from the vendor PDF
 ```
 
-Hướng phụ thuộc: `app → ui → viewmodels → analysis / export → domain → data → config`.
-Tầng trên được import tầng dưới, không ngược lại; các tầng dưới `ui` không dùng Qt.
-`tests/test_architecture.py` kiểm tra hai quy tắc này.
+Dependency direction: `app → ui → viewmodels → analysis / export / update → domain → data → config`.
+A layer may import only the layers below it, and the layers below `ui` never import Qt, so the logic is
+testable with plain pytest. UI pages only build widgets, read the user's selection, call a view model and
+show the result.
 
-Mỗi trang giao diện chỉ dựng widget, đọc lựa chọn của người dùng, gọi view model rồi hiện kết quả.
-Muốn sửa cách lọc hay cách tính thì sửa ở `viewmodels/` và test bằng pytest thuần (`tests/viewmodels/`).
+Code, comments, logs and commit messages are in English; only text shown in the UI is Vietnamese.
 
-Các folder khác:
+## Building the Windows app
 
-- `config/`: bảng mã lỗi, đơn vị, ngưỡng (sửa được mà không cần build lại)
-- `samples/`: file log mẫu dùng cho kiểm thử
-- `tests/`: kiểm thử pytest, chia folder giống `src/` (`tests/ui/` chạy Qt ở chế độ offscreen)
-- `tools/`: script phụ trợ (trích bảng mã từ PDF, đóng gói `.exe`)
+```bash
+python tools/build_exe.py
+```
+
+Produces `dist/APSLogAnalyzer/` (PyInstaller onedir, with `config/` next to `APSLogAnalyzer.exe`) and
+`dist/APSLogAnalyzer-<version>-win64.zip`. The script then runs the built exe with `--smoke samples`
+(load, plot, export XLSX/CSV/PNG, exit) and stops if that fails.
+
+The app writes its log to `%LOCALAPPDATA%\APSLogAnalyzer\logs\app.log`.
+
+## Releasing and auto-update
+
+The version lives in one place: `__version__` in `src/aps_log_analyzer/__init__.py`.
+
+To publish a release:
+
+1. Bump `__version__` (e.g. `0.2.0` → `0.3.0`).
+2. Commit and push to `main`.
+
+The GitHub Actions workflow (`.github/workflows/release.yml`) tests every push. When `__version__` has no
+`v<version>` tag yet, it also builds the app on Windows, creates the tag and publishes a GitHub Release with
+`APSLogAnalyzer-<version>-win64.zip`; the release notes are the commit subjects since the previous tag.
+
+Installed apps check the latest release of the repository named in `config/update.json` a few seconds after
+startup (silently skipped when offline) and offer **Cập nhật ngay** (update now). The update is downloaded to
+`%LOCALAPPDATA%\APSLogAnalyzer\update`, verified against the SHA-256 digest GitHub reports for the asset,
+and then the new version replaces the installed files after the running app exits, keeping the user's
+`config/thresholds.json`, and restarts the app. If copying fails, the old version is restored. The repository
+must be public so the app can read releases without a token. Versions before 0.2.0 have no updater and must
+be replaced manually once.
+
+## Updating the code tables from the manual
+
+```bash
+python tools/extract_codes.py "path/to/SINACON_PV_Operating_Instructions.pdf"
+```
+
+Review `config/codes.json` against the PDF afterwards. Codes missing from the table are shown as
+"Mã N (chưa có mô tả)" (no description yet).
