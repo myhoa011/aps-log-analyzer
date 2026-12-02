@@ -1,4 +1,4 @@
-"""Package APS Log Analyzer as a folder that runs on Windows without Python (SPEC R10).
+"""Package APS Log Analyzer as a folder that runs on Windows without Python.
 
     python tools/build_exe.py            build + self-test + zip
     python tools/build_exe.py --no-zip   build and self-test only
