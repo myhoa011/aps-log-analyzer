@@ -24,6 +24,20 @@ dist/
 # App data cache
 .cache/
 
+# Generated locally: release notes preview, temporary guide HTML, logs
+release-notes.md
+guide/.guide.html
+*.log
+
+# Exports saved at the repo root (real data): never commit
+/*.xlsx
+/*.csv
+/*.png
+
+# Local settings and secrets
+.env
+.claude/settings.local.json
+
 # Editor / OS
 .vscode/
 .idea/
