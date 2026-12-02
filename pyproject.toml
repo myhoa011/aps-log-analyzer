@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "aps-log-analyzer"
 dynamic = ["version"]  # from aps_log_analyzer.__version__
-description = "Offline Windows app to view and compare Siemens SINACON PV inverter log CSVs (APS/APU)"
+description = "Desktop app to view, chart and compare inverter log files"
 requires-python = ">=3.11"
 dependencies = [
     "pandas>=2.1",

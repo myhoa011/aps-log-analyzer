@@ -1,9 +1,8 @@
 # APS Log Analyzer
 
-Offline Windows desktop app for viewing and comparing the CSV logs of Siemens SINACON PV solar inverters
-(APS / APU). It lists errors, warnings and state changes, plots parameters over time, compares APUs with each
-other and days with days, and exports tables and charts. The app only shows the data; the engineer draws the
-conclusions. The user interface is in Vietnamese.
+Desktop app to view, chart and compare inverter log files. It lists errors, warnings and state changes, plots
+parameters over time, compares inverter units (APU) with each other and days with days, and exports tables and
+charts. The app only shows the data; the engineer draws the conclusions. The user interface is in Vietnamese.
 
 ## Features
 
@@ -15,6 +14,12 @@ conclusions. The user interface is in Vietnamese.
   hide 18:00–06:00, day-over-day comparison, user thresholds with violation markers.
 - Raw data table by Log Type and System; export to XLSX / CSV and charts to PNG.
 - Packaged as a self-contained folder (PyInstaller); updates itself from GitHub Releases.
+
+## Log format
+
+The app reads the CSV log files written by Siemens SINACON PV inverters (central unit APS, units APU 1–6):
+`;`-separated, one schema line per log type, error / warning / state codes as documented in the vendor's
+operating instructions. This is an independent personal project, not affiliated with or endorsed by Siemens.
 
 ## Development
 
@@ -119,7 +124,7 @@ The GitHub Actions workflow (`.github/workflows/release.yml`) tests every push. 
 (`tools/release_notes.py`), and the release is refused if the section is missing.
 
 Installed apps check the latest release of the repository named in `resources/update.json` a few seconds after
-startup (silently skipped when offline) and offer **Cập nhật ngay** (update now). The update is downloaded to
+startup (silently skipped without Internet) and offer **Cập nhật ngay** (update now). The update is downloaded to
 `%LOCALAPPDATA%\APSLogAnalyzer\update`, verified against the SHA-256 digest GitHub reports for the asset,
 and then the new version replaces the installed files after the running app exits and restarts the app
 (user data is outside the install folder). If copying fails, the old version is restored. The repository
@@ -139,7 +144,7 @@ python tools/build_guide.py         # Markdown -> PDF with headless Chrome or Ed
 ## Updating the code tables from the manual
 
 ```bash
-python tools/extract_codes.py "path/to/SINACON_PV_Operating_Instructions.pdf"
+python tools/extract_codes.py "path/to/operating_instructions.pdf"
 ```
 
 Review `src/aps_log_analyzer/resources/codes.json` against the PDF afterwards. Codes missing from the table are shown as
