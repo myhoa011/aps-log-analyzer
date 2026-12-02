@@ -1,4 +1,4 @@
-"""OpState / error / warning code tables taken from the manual (SPEC R3)."""
+"""OpState / error / warning code tables taken from the manual."""
 
 from aps_log_analyzer.domain.codes import table_for
 

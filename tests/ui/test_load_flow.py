@@ -31,7 +31,7 @@ def test_pages_show_after_load(loaded):
     assert loaded.side_serial.text() == "APS-000346"
     assert loaded.side_range.text() == "10/08 00:00 → 11/08 13:46"
     assert loaded.load_page.right_stack.currentIndex() == 1
-    loaded.btn_change.click()  # "Đổi dữ liệu" returns to the load screen with nothing highlighted
+    loaded.btn_change.click()  # "Đổi dữ liệu" (change data) returns to the load screen with nothing highlighted
     assert loaded.current_page == LOAD and loaded.nav.currentRow() == -1
     assert loaded.pages[LOAD].header.title.text() == "Nạp dữ liệu"
     loaded.nav.setCurrentRow(1)

@@ -1,4 +1,4 @@
-"""Chart screen logic (SPEC R5, R6, R7): from the user's selection to the data of every panel. No Qt.
+"""Chart screen logic: from the user's selection to the data of every panel. No Qt.
 
 The screen reads its widgets into a ChartRequest and calls build_panels() to get a list of PanelSpec;
 the renderer (ui/pages/chart/render.py) only puts them on pyqtgraph.

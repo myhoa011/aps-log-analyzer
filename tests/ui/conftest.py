@@ -23,7 +23,7 @@ def app() -> QApplication:
 
 @pytest.fixture(scope="module")
 def loaded(app) -> MainWindow:
-    """Window loaded for real with the 'Nạp dữ liệu' button (background thread), for the load flow tests."""
+    """Window loaded for real with the 'Nạp dữ liệu' (load data) button (background thread), for the load flow tests."""
     win = MainWindow()
     win.load_page.set_folder(SAMPLES)
     win.load_page.btn_load.click()

@@ -1,4 +1,4 @@
-"""Reader for SINACON PV log CSV files (format in the SPEC, appendix A).
+"""Reader for the inverter log CSV files (see "Log format" in the README).
 
 Principles:
 - Columns come from the schema line of each Log Type; no hard-coded column lists.

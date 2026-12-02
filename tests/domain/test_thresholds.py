@@ -1,4 +1,4 @@
-"""User-defined thresholds: shipped defaults, saving to the user folder, migration from 0.1.0 (SPEC R7)."""
+"""User-defined thresholds: shipped defaults, saving to the user folder, migration from 0.1.0."""
 
 import json
 import sys

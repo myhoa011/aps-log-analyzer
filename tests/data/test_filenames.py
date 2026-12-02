@@ -1,4 +1,4 @@
-"""Log file names and folder scanning (SPEC R1)."""
+"""Log file names and folder scanning."""
 
 from datetime import date, datetime
 

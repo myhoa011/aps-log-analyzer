@@ -76,7 +76,7 @@ class EventFilter:
         return ({k: int(v) for k, v in by_kind.items()}, {s: int(v) for s, v in by_sys.items()})
 
     def describe(self) -> dict[str, str]:
-        """The filter as text, written to the 'Thông tin' sheet on export."""
+        """The filter as text, written to the 'Thông tin' (information) sheet on export."""
         return {"Khoảng thời gian": f"{self.lo:%d/%m/%Y %H:%M:%S} → {self.hi:%d/%m/%Y %H:%M:%S}"
                 if self.lo is not None and self.hi is not None else "",
                 "Loại": ", ".join(self.kinds) if self.kinds is not None else "Tất cả",

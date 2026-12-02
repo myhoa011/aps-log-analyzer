@@ -1,4 +1,4 @@
-"""Chart colours. Categorical palette checked for colour blindness (dataviz skill).
+"""Chart colours. Categorical palette checked for colour blindness.
 
 Colours follow the System (APU 1 is always blue…), not the display order, so views stay comparable.
 """

@@ -1,4 +1,4 @@
-"""Find the data segments that violate a threshold (SPEC R7)."""
+"""Find the data segments that violate a threshold."""
 
 from __future__ import annotations
 

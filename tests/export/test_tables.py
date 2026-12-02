@@ -1,4 +1,4 @@
-"""CSV / XLSX export (SPEC R8): exact row counts, no rounding, sheet split past the limit."""
+"""CSV / XLSX export: exact row counts, no rounding, sheet split past the limit."""
 
 import math
 

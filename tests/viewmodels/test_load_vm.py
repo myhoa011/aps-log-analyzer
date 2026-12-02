@@ -1,4 +1,4 @@
-"""Load screen and 'Đang xem' box view model. No Qt needed."""
+"""Load screen and 'Đang xem' (currently viewing) box view model. No Qt needed."""
 
 from datetime import date, timedelta
 

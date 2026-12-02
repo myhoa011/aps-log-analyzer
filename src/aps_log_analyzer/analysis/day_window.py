@@ -1,4 +1,4 @@
-"""Daytime-only axis: hide 18:00 -> 06:00 so the daytime segments sit next to each other (SPEC R5)."""
+"""Daytime-only axis: hide 18:00 -> 06:00 so the daytime segments sit next to each other."""
 
 from __future__ import annotations
 

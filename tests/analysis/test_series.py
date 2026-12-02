@@ -1,4 +1,4 @@
-"""Plot data preparation: seconds axis, gap breaks, steps (SPEC R5)."""
+"""Plot data preparation: seconds axis, gap breaks, steps."""
 
 import numpy as np
 import pandas as pd

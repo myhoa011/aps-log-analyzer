@@ -6,7 +6,7 @@ import pytest
 from aps_log_analyzer.data import reader as R
 from aps_log_analyzer.data.reader import read_log
 
-# Row counts verified independently on the 2 sample files (SPEC R1, R2)
+# Row counts verified independently on the 2 sample files
 DAY1 = {
     ("APS Ctrl Trig", "APS"): 104, ("APS Energy", "APS"): 1440, ("APS Stat 60s", "APS"): 1440,
     ("APS Stat Trig", "APS"): 39, ("APS Switching Cycles", "APS"): 8,
@@ -49,7 +49,7 @@ def test_sample_counts(request, fixture, expected, total):
     assert p.read_counts == expected
     assert p.rejected == []
     assert p.bad_values == 0
-    # G4: no silently lost rows
+    # no rows are silently lost
     assert p.read_total + len(p.rejected) == p.data_lines
 
 

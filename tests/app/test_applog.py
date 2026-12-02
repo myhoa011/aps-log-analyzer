@@ -1,4 +1,4 @@
-"""The app's error log (SPEC R10)."""
+"""The app's error log."""
 
 import logging
 import sys

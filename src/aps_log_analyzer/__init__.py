@@ -1,3 +1,3 @@
-"""APS Log Analyzer: view and compare Siemens SINACON PV inverter log CSVs."""
+"""APS Log Analyzer: desktop app to view, chart and compare inverter log files."""
 
 __version__ = "0.2.0"  # single source of the version number (pyproject, window title, build, updater)

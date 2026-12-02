@@ -44,9 +44,9 @@ def test_check_offers_update_on_ui_thread(app, tmp_path, monkeypatch):
 
 
 def test_check_failure_is_silent_at_startup(app, monkeypatch):
-    def offline(cfg):
+    def no_network(cfg):
         raise OSError("no network")
-    monkeypatch.setattr(U, "check", offline)
+    monkeypatch.setattr(U, "check", no_network)
     shown = []
     monkeypatch.setattr(QMessageBox, "warning", lambda *a, **k: shown.append(a))
     ctl = U.UpdateController(QWidget())

@@ -13,7 +13,7 @@ from aps_log_analyzer.viewmodels.palette import EVENT_COLOR, FOCUS_COLOR, THRESH
 PEN_STYLE = {"solid": Qt.SolidLine, "dash": Qt.DashLine, "dot": Qt.DotLine, "dashdot": Qt.DashDotLine}
 STYLE_GLYPH = {"solid": "━━", "dash": "╍╍", "dot": "┅┅", "dashdot": "━┅"}  # line samples used in the legend
 
-# Antialiasing off: with tens of thousands of points it makes every zoom take ~1.5 s instead of ~0.1 s (SPEC R5)
+# Antialiasing off: with tens of thousands of points it makes every zoom take ~1.5 s instead of ~0.1 s
 pg.setConfigOptions(antialias=False, background="w", foreground=MUTED)
 
 
@@ -42,7 +42,7 @@ def draw_panel(p: pg.PlotItem, spec: PanelSpec) -> None:
     for c in spec.curves:
         pen = pg.mkPen(c.color, width=c.width, style=PEN_STYLE.get(c.style, Qt.SolidLine))
         item = p.plot(c.x, c.y, pen=pen, connect="finite", name=c.label)
-        item.setDownsampling(auto=True, method="peak")  # downsample while keeping peaks (SPEC R5)
+        item.setDownsampling(auto=True, method="peak")  # downsample while keeping peaks
         if spec.x_range is None:  # clip to view only in time mode (as before)
             item.setClipToView(True)
     for x, y in spec.markers:

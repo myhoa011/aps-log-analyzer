@@ -1,4 +1,4 @@
-"""Event timeline from the Stat Trig logs (SPEC R4)."""
+"""Event timeline from the Stat Trig logs."""
 
 import pandas as pd
 

@@ -1,4 +1,4 @@
-"""Data store: merges files and days; reports broken files; never touches source files (SPEC R1)."""
+"""Data store: merges files and days; reports broken files; never touches source files."""
 
 import pandas as pd
 import pytest
@@ -47,7 +47,7 @@ def test_store_unknown_serial(tmp_path, sample_day1):
 
 @pytest.mark.samples
 def test_load_does_not_touch_source_files(tmp_path):
-    """SPEC R1: the app only reads; content and modification time of source files are unchanged after loading."""
+    """The app only reads; content and modification time of source files are unchanged after loading."""
     import os
     import shutil
     src = os.path.join(os.path.dirname(__file__), "..", "..", "samples")

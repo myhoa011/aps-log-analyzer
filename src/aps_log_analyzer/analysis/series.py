@@ -2,8 +2,8 @@
 
 - The x axis is seconds (float). Log timestamps are Vietnam local time without a time zone, so they are
   treated as UTC to avoid any shift when displayed.
-- Periodic logs (10s, 60s): break the line at gaps longer than 3x the logging period (SPEC R5).
-- Change-triggered logs (Trig): draw steps, holding each value until the next record (SPEC R5).
+- Periodic logs (10s, 60s): break the line at gaps longer than 3x the logging period.
+- Change-triggered logs (Trig): draw steps, holding each value until the next record.
 - The daytime-only axis (hide 18:00 -> 06:00) lives in analysis/day_window.py.
 """
 
@@ -84,7 +84,7 @@ def series_xy(df: pd.DataFrame, column: str, log_type: str, time_col: str = "tim
 
 
 def time_of_day(x: np.ndarray) -> np.ndarray:
-    """Hour of day (0-24) used to overlay days (SPEC R6)."""
+    """Hour of day (0-24) used to overlay days."""
     return (x - np.floor(x / DAY) * DAY) / 3600.0
 
 

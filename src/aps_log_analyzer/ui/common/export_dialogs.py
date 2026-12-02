@@ -1,4 +1,4 @@
-"""Shared export UI: ask where to save, write in the background, report where the file went (SPEC R8)."""
+"""Shared export UI: ask where to save, write in the background, report where the file went."""
 
 from __future__ import annotations
 

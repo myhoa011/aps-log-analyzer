@@ -1,4 +1,4 @@
-"""Export tables to CSV and XLSX (SPEC R8).
+"""Export tables to CSV and XLSX.
 
 - Numbers keep their original value, never rounded: CSV writes the shortest text that reads back to the
   same number, XLSX stores floats (Excel keeps 15 significant digits).
@@ -65,7 +65,7 @@ def _cell_value(v):
 def export_xlsx(df: pd.DataFrame, path: str | Path, headers: dict[str, str] | None = None,
                 sheet: str = "Dữ liệu", info: dict[str, str] | None = None,
                 max_rows: int = EXCEL_MAX_ROWS) -> tuple[Path, int]:
-    """Write XLSX, splitting sheets past the row limit. info: adds a 'Thông tin' sheet (device, time range…).
+    """Write XLSX, splitting sheets past the row limit. info: adds a 'Thông tin' (information) sheet (device, time range…).
 
     Returns (path, number of data sheets).
     """

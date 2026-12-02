@@ -1,4 +1,4 @@
-"""Load screen and sidebar "Đang xem" box logic: display texts and the per-file report. No Qt."""
+"""Load screen and sidebar "Đang xem" (currently viewing) box logic: display texts and the per-file report. No Qt."""
 
 from __future__ import annotations
 
@@ -23,13 +23,13 @@ def folder_text(folder: str | Path, n_files: int, n_devices: int, n_unknown: int
 
 
 def days_text(days: list[date]) -> str:
-    """'2 ngày: 10/08, 11/08' (lists at most 31 days)."""
+    """'2 ngày: 10/08, 11/08' (2 days: …), listing at most 31 days."""
     shown = ", ".join(d.strftime("%d/%m") for d in days[:MAX_DAYS_LISTED])
     return f"{len(days)} ngày: {shown}{' …' if len(days) > MAX_DAYS_LISTED else ''}"
 
 
 def report_frame(store: DataStore) -> pd.DataFrame:
-    """'Chi tiết từng file' table: rows read, rows rejected and reasons."""
+    """'Chi tiết từng file' (per-file details) table: rows read, rows rejected and reasons."""
     rows = []
     for r in store.reports:
         p = r.parsed

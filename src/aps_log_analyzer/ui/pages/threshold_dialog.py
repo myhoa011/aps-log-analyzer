@@ -1,4 +1,4 @@
-"""Threshold dialog (SPEC R7): the user adds, edits and removes thresholds. The app never sets thresholds itself."""
+"""Threshold dialog: the user adds, edits and removes thresholds. The app never sets thresholds itself."""
 
 from __future__ import annotations
 

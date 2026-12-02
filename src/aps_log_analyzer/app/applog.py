@@ -1,4 +1,4 @@
-"""The app's own error log (SPEC R10): %LOCALAPPDATA%\\APSLogAnalyzer\\logs\\app.log.
+"""The app's own error log: %LOCALAPPDATA%\\APSLogAnalyzer\\logs\\app.log.
 
 Records: startup (version, machine), every load (files, rows, load time), unreadable files, export errors,
 Qt warnings and every uncaught exception. Keeps at most 5 files x 1 MB; older files are deleted.

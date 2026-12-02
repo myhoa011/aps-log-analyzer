@@ -38,7 +38,7 @@ class ParamBook:
         return "\n".join(p for p in parts if p)
 
     def group_of(self, header: str) -> str | None:
-        """Group of a column (e.g. 'Điện áp pha' for VL1N), None if it belongs to no group."""
+        """Group of a column (e.g. 'Điện áp pha', phase voltage, for VL1N), None if it belongs to no group."""
         name = param_name(header)
         return next((g for g, members in self.groups.items() if name in members), None)
 

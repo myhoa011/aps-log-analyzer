@@ -1,4 +1,4 @@
-"""Chart screen (SPEC R5, R6, R7).
+"""Chart screen.
 
 Left: mode, Log Type, System, parameters, options. Right: stacked chart panels sharing the time axis;
 same-quantity parameters share a panel (never two y axes in one panel).

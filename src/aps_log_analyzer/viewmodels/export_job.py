@@ -16,7 +16,7 @@ class ExportJob:
     sheet: str
     name: str  # suggested file name, without extension
     info: dict[str, str] = field(default_factory=dict)
-    noun: str = "dòng"  # used in messages: "Đã lưu 1,234 dòng"
+    noun: str = "dòng"  # used in messages: "Đã lưu 1,234 dòng" (saved 1,234 rows)
 
     @property
     def rows(self) -> int:
