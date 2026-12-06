@@ -29,7 +29,26 @@ GUIDE = ROOT / "guide" / "HUONG_DAN_SU_DUNG.pdf"  # user guide shipped with the 
 
 # Libraries present in the environment but unused by the app: excluded for a smaller build
 EXCLUDES = ["tkinter", "matplotlib", "IPython", "scipy", "PyQt5", "PyQt6", "pytest", "_pytest", "pypdf",
-            "docx", "markdown", "PIL", "OpenGL", "cupy", "numba", "h5py", "jupyter_client", "notebook"]
+            "docx", "markdown", "PIL", "OpenGL", "cupy", "numba", "h5py", "jupyter_client", "notebook",
+            # Qt modules the app never imports. pyqtgraph tolerates a missing QtTest but imports QtOpenGL and
+            # QtOpenGLWidgets for every plot curve (pyqtgraph/Qt/OpenGLHelpers.py), so those two stay.
+            "PySide6.QtNetwork", "PySide6.QtTest",
+            "PySide6.QtQml", "PySide6.QtQuick", "PySide6.QtPdf", "pyqtgraph.opengl"]
+
+# Qt files PyInstaller's hooks collect anyway (plugins and the libraries they pull in), deleted after the build.
+# The app needs only: Core/Gui/Widgets, Svg (icons), the windows platform plugin (offscreen for the self-test),
+# and the svg icon/image plugins. It sets the Fusion style, loads no Qt translations, and updates via urllib.
+QT_PRUNE = [
+    "opengl32sw.dll",  # software OpenGL fallback; widgets paint with the raster engine
+    "translations",
+    "Qt6Network.dll", "Qt6Pdf.dll", "Qt6Test.dll", "Qt6VirtualKeyboard.dll",
+    "Qt6Qml.dll", "Qt6QmlMeta.dll", "Qt6QmlModels.dll", "Qt6QmlWorkerScript.dll", "Qt6Quick.dll",
+    "QtNetwork.pyd", "QtTest.pyd",
+    "plugins/generic", "plugins/networkinformation", "plugins/platforminputcontexts", "plugins/styles",
+    "plugins/tls", "plugins/platforms/qdirect2d.dll", "plugins/platforms/qminimal.dll",
+    "plugins/imageformats/qpdf.dll", "plugins/imageformats/qtiff.dll", "plugins/imageformats/qwebp.dll",
+    "plugins/imageformats/qicns.dll", "plugins/imageformats/qtga.dll", "plugins/imageformats/qwbmp.dll",
+]
 
 
 def make_icon() -> Path:
@@ -59,9 +78,25 @@ def pyinstaller(ico: Path) -> Path:
         args += ["--exclude-module", m]
     PyInstaller.__main__.run(args)
     app_dir = DIST / NAME
+    prune_qt(app_dir)
     if GUIDE.exists():
         shutil.copy2(GUIDE, app_dir / GUIDE.name)
     return app_dir
+
+
+def prune_qt(app_dir: Path) -> None:
+    """Delete the unused Qt files listed in QT_PRUNE; the self-test that follows checks the app still runs."""
+    qt = app_dir / "_internal" / "PySide6"
+    freed = 0
+    for rel in QT_PRUNE:
+        path = qt / rel
+        if path.is_dir():
+            freed += sum(p.stat().st_size for p in path.rglob("*") if p.is_file())
+            shutil.rmtree(path)
+        elif path.is_file():
+            freed += path.stat().st_size
+            path.unlink()
+    print(f"Pruned unused Qt files: {freed / 1e6:.0f} MB")
 
 
 def smoke(app_dir: Path) -> None:
