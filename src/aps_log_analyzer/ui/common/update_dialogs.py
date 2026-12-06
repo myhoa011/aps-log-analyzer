@@ -12,6 +12,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox, QProgressDialog, QWidge
 
 from aps_log_analyzer import __version__
 from aps_log_analyzer.ui.common.export_dialogs import settings
+from aps_log_analyzer.ui.common.widgets import ProgressBar
 from aps_log_analyzer.update import install as I
 from aps_log_analyzer.update.release import Release, UpdateConfig, check, plain_notes
 
@@ -154,6 +155,7 @@ class UpdateController(QObject):
     def download(self, rel: Release, install_dir: Path) -> None:
         self._release, self._install_dir = rel, install_dir
         dlg = QProgressDialog(f"Đang tải bản {rel.version}…", "Hủy", 0, 100, self.parent_widget)
+        dlg.setBar(ProgressBar())  # percentage readable on both the filled and the empty part
         dlg.setWindowTitle("Cập nhật")
         dlg.setWindowModality(Qt.WindowModal)
         dlg.setMinimumDuration(0)
