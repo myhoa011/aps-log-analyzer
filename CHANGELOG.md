@@ -6,6 +6,11 @@ của GitHub Release và hiện trong hộp thoại "Có bản cập nhật" c�
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), số phiên bản theo
 [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [0.2.3] - 2026-12-06
+
+### Thay đổi
+- Số phần trăm trong hộp thoại tải bản cập nhật dễ đọc hơn: chữ trắng trên phần đã tải, chữ xanh trên phần còn trống.
+
 ## [0.2.2] - 2026-12-06
 
 ### Thay đổi
