@@ -1,14 +1,40 @@
-"""Shared UI pieces: page header, stat cards, empty states."""
+"""Shared UI pieces: page header, stat cards, empty states, progress bar."""
 
 from __future__ import annotations
 
 from typing import Callable
 
-from PySide6.QtCore import QSize, Qt
-from PySide6.QtGui import QIcon
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtCore import QRect, QSize, Qt
+from PySide6.QtGui import QColor, QIcon, QPainter
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QProgressBar, QPushButton, QVBoxLayout, QWidget
 
-from aps_log_analyzer.ui.theme.style import ASSETS
+from aps_log_analyzer.ui.theme.style import ASSETS, NAVY
+
+
+class ProgressBar(QProgressBar):
+    """Progress bar whose percentage is white over the filled part and navy over the empty part,
+    so it stays readable at any value."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setTextVisible(False)  # the style would draw it in one colour; paintEvent draws it instead
+
+    def paintEvent(self, event) -> None:  # noqa: N802 - Qt override
+        super().paintEvent(event)
+        text = self.text()
+        span = self.maximum() - self.minimum()
+        if not text or span <= 0:
+            return
+        inner = self.rect().adjusted(1, 1, -1, -1)  # inside the 1 px border of the style sheet
+        filled = int(inner.width() * (self.value() - self.minimum()) / span)
+        painter = QPainter(self)
+        for clip, color in ((QRect(inner.left(), inner.top(), filled, inner.height()), QColor("white")),
+                            (QRect(inner.left() + filled, inner.top(), inner.width() - filled, inner.height()),
+                             QColor(NAVY))):
+            painter.setClipRect(clip)
+            painter.setPen(color)
+            painter.drawText(inner, Qt.AlignCenter, text)
+        painter.end()
 
 
 def icon(name: str) -> QIcon:

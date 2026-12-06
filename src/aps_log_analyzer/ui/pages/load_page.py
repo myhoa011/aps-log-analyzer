@@ -9,13 +9,13 @@ from pathlib import Path
 
 from PySide6.QtCore import QDate, Qt, Signal
 from PySide6.QtWidgets import (QDateEdit, QFileDialog, QFormLayout, QFrame, QHBoxLayout, QHeaderView, QLabel,
-                               QListWidget, QListWidgetItem, QMessageBox, QProgressBar, QPushButton,
+                               QListWidget, QListWidgetItem, QMessageBox, QPushButton,
                                QStackedWidget, QTableView, QVBoxLayout, QWidget)
 
 from aps_log_analyzer.data.filenames import LogFileInfo, devices, parse_log_filename, scan_folder, select
 from aps_log_analyzer.domain.codes import CodeBook
 from aps_log_analyzer.ui.common.table_model import DataFrameModel
-from aps_log_analyzer.ui.common.widgets import EmptyState, icon, make_card
+from aps_log_analyzer.ui.common.widgets import EmptyState, ProgressBar, icon, make_card
 from aps_log_analyzer.ui.common.workers import LoadResult, LoadWorker, start_in_thread
 from aps_log_analyzer.viewmodels import load as vm
 
@@ -86,7 +86,7 @@ class LoadPage(QWidget):
         left.addWidget(self.btn_load)
 
         # --- progress and report ---
-        self.progress = QProgressBar()
+        self.progress = ProgressBar()
         self.progress.setVisible(False)
         self.status = QLabel("")
         self.status.setObjectName("muted")
