@@ -6,6 +6,12 @@ của GitHub Release và hiện trong hộp thoại "Có bản cập nhật" c�
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), số phiên bản theo
 [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [0.2.2] - 2026-12-06
+
+### Thay đổi
+- Bản cài nhẹ hơn: file cập nhật từ khoảng 73 MB còn 54 MB, tải và cài nhanh hơn.
+- Số phần trăm trên thanh tải file dễ đọc hơn: chữ trắng trên phần đã chạy, chữ xanh trên phần còn trống.
+
 ## [0.2.1] - 2026-12-02
 
 ### Thay đổi
